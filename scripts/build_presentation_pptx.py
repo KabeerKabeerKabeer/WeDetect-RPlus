@@ -268,35 +268,36 @@ def build_presentation_pptx(
 
     # Slide 7: Proposed Solution I — CL-Adapter
     s7 = prs.slides.add_slide(blank)
-    _add_header(s7, "Proposed Solution I: CL-Adapter (Language Tower)", "Cone-preserving Ridge-Procrustes cross-lingual alignment with strict zero-shot transfer", 7)
+    _add_header(s7, "Proposed Solution I: CL-Adapter (Language Tower)", "Exact Orthogonal Procrustes + Zero-Shot Bilingual Semantic Bridge (0 ms runtime cost)", 7)
     _add_bullets(s7, 0.55, 1.35, 6.2, 5.4, [
-        ("Key Empirical Discovery", "Naive InfoNCE MLP alignment distorted XLM-RoBERTa's narrow anisotropic cone, inflating false positives. Closed-form Identity-Shrunk Ridge-Procrustes preserves cone geometry!"),
-        ("Leak-Free Training Corpus", f"{hyg['total_training_pairs']} aligned (EN, ZH) pairs from LVIS + 60 seen COCO classes ({hyg['lvis_excluded_for_zero_shot_hygiene']} overlapping terms strictly excluded)."),
-        ("Closed-Form Alignment", "W* = (Xc^T Xc + lambda* I)^(-1)(Xc^T Yc + lambda* I), with lambda* selected on a 15% held-out LVIS validation fold."),
-        ("Zero Runtime Overhead", "Bare English nouns (matching WeDetect's bare-noun pretraining) are projected once offline -> 0.00 ms per-image latency!"),
-        ("Verified Zero-Shot Transfer", f"Unseen-20 EN<->ZH cosine rises {diag['unseen20_en_zh_cos_before']:.4f} -> {diag['unseen20_en_zh_cos_after']:.4f}; Unseen-20 AP jumps {b_en['unseen20_en']['AP']:.2f}% -> {m_cl['unseen20_en']['AP']:.2f}%."),
-    ], font_size=14.2)
-    _add_card(s7, 7.05, 1.55, 5.7, 4.8, "Why Cone-Preserving Ridge-Procrustes Works",
-              "Inside XLM-RoBERTa's narrow anisotropic cone, English and Chinese vectors share local semantic topology but differ by a systematic subspace offset:\n\n"
-              "  A_CL(t) = Norm( t W* + b* )\n\n"
-              "Shrinking W* toward the Identity matrix smoothly rotates the English subspace onto WeDetect's visual anchor manifold without distorting norms or margins—transferring strictly zero-shot to unseen classes!", NAVY)
+        ("Key Empirical Discoveries", "InfoNCE MLPs distorted WeDetect's narrow cone, while unconstrained Ridge shrank singular values toward the mean, collapsing inter-class margins!"),
+        ("Exact Orthogonal Procrustes", f"SVD solution R = U V^T (R^T R = I) fitted on {hyg['total_training_pairs']} leak-free LVIS+COCO pairs preserves 100% of pairwise English angles."),
+        ("Zero-Shot Bilingual Bridge", "Fuses offline EN->ZH neural semantic translation (opus-mt-en-zh) with Orthogonal Procrustes (alpha* tuned on 15% held-out LVIS val fold)."),
+        ("Zero Runtime Overhead", "Class prototypes are cached once offline during vocabulary reparameterization -> 0.00 ms per-image inference cost!"),
+        ("Verified Zero-Shot Transfer", f"Unseen-20 EN<->ZH cosine jumps {diag['unseen20_en_zh_cos_before']:.4f} -> {diag['unseen20_en_zh_cos_after']:.4f}; Unseen-20 AP leaps {b_en['unseen20_en']['AP']:.2f}% -> {m_cl['unseen20_en']['AP']:.2f}%!"),
+    ], font_size=14.0)
+    _add_card(s7, 7.05, 1.55, 5.7, 4.8, "Why Procrustes + Bilingual Bridge Wins",
+              "  t_R+(c) = Norm( alpha* f_txt(Bridge(c)) + (1-alpha*) R_proc f_txt(c) )\n\n"
+              "• Zero-shot open-vocabulary: works on ANY English string typed live!\n"
+              "• Preserves WeDetect's exact cone geometry & inter-class margins.\n"
+              "• Even disambiguates homonyms where official Chinese labels collide (e.g., skis vs. snowboard)!", NAVY)
 
     # Slide 8: Proposed Solution II — Vis-Adapter
     s8 = prs.slides.add_slide(blank)
-    _add_header(s8, "Proposed Solution II: Physics Restorer + Vis-Adapter", "Classical CV physics + class-agnostic self-distillation (zero OVD forgetting)", 8)
+    _add_header(s8, "Proposed Solution II: 3-Branch Physics Restorer + Vis-Adapter", "Classical CV physics + semantic-branch self-distillation (zero box jitter, zero OVD forgetting)", 8)
     _add_bullets(s8, 0.55, 1.35, 6.25, 5.4, [
-        ("Denoise-First Low-Light Guard", "Triggers ONLY when mean luminance < 55: bilateral shot-noise suppression FIRST, then smooth Retinex gamma recovery + percentile stretch."),
-        ("Dark Channel Prior Dehazing", "Triggers ONLY on hazy/low-contrast scenes (dark p10 > 78 & std < 48): He et al. (CVPR 2009) atmospheric veil removal + mild unsharp masking."),
-        ("Batch-Invariant Vis-Adapter", "Zero-initialized Depthwise + GroupNorm + SE Residual Adapters at FPN P3/P4/P5 (~0.31M params, <0.35% of WeDetect-Base)."),
-        ("OVD-Preserving Self-Distillation", "Aligns corrupted FPN features (MSE), 768-D contrastive embeddings (Cosine), and boxes (SmoothL1) to the frozen clean WeDetect teacher."),
-        ("Verified Robustness Boost", f"Low-Light AP: {m_cl['low_light_en']['AP']:.2f}% -> {m_fast['low_light_en']['AP']:.2f}% | Fog+Blur AP: {m_cl['fog_blur_en']['AP']:.2f}% -> {m_fast['fog_blur_en']['AP']:.2f}% (single-pass Fast Mode!)."),
-    ], font_size=14.2)
+        ("Branch A — Low-Light Guard", "Triggers ONLY when mean luminance < 55: bilateral shot-noise suppression FIRST, then smooth Retinex gamma lifting."),
+        ("Branch B — Gentle DCP Dehazing", "Triggers ONLY on hazy scenes (dark p10 > 78 & std < 48): He et al. (CVPR 2009) Dark Channel Prior (omega=0.62) + mild unsharp."),
+        ("Branch C — Immerkaer Noise Guard", "Triggers ONLY on noisy/compressed scenes (Laplacian sigma > 9.0): edge-preserving bilateral denoise. Clean images = 0% distortion!"),
+        ("Semantic-Branch Vis-Adapter", "GroupNorm-SE Residual Adapters (~0.35M params) applied ONLY to `cls_preds` (keeping `reg_preds` boxes crisp!), trained via clean-teacher 768-D self-distillation."),
+        ("Verified Robustness Boost", f"Low-Light AP: {m_cl['low_light_en']['AP']:.2f}% -> {m_fast['low_light_en']['AP']:.2f}% | Fog+Blur AP: {m_cl['fog_blur_en']['AP']:.2f}% -> {m_fast['fog_blur_en']['AP']:.2f}%!"),
+    ], font_size=14.0)
     _add_card(s8, 7.05, 1.55, 5.7, 4.8, "Solving WeDetect's Catastrophic Forgetting Warning",
               "The official WeDetect README warns:\n"
               "\"Unfreezing parts of the detector may cause object embeddings to become misaligned with text embeddings.\"\n\n"
-              "Our Physics + Self-Distilled Vis-Adapter solves this cleanly:\n"
-              "• Clean well-lit images pass restorer 100% untouched\n"
-              "• All base weights & BN stats stay frozen\n"
+              "Our Physics + Semantic-Branch Vis-Adapter solves this cleanly:\n"
+              "• Clean images pass restorer 100% untouched\n"
+              "• Box regression branch stays crisp & unjittered\n"
               "• Zero class labels touched -> 768-D OVD manifold preserved!", TEAL)
 
     # Slide 9: Proposed Solution III — SA-WBF

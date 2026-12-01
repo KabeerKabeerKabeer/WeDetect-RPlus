@@ -46,14 +46,13 @@ cl_adapter:
 
 vis_adapter:
   bottleneck_ratio: 4
-  epochs: 10
+  epochs: 8
   batch_size: 8
-  lr: 2.0e-3
+  lr: 1.5e-3
   weight_decay: 1.0e-4
   lambda_feat: 1.0
-  lambda_emb: 2.0
-  lambda_box: 0.5
-  clean_mix_prob: 0.25
+  lambda_emb: 2.5
+  clean_mix_prob: 0.35
   luminance_guard_threshold: 55.0
   save_path: "checkpoints/vis_adapter.pth"
 
@@ -63,7 +62,7 @@ sa_wbf:
   wbf_iou_thr: 0.55
   global_weight: 1.0
   tile_weight: 0.88
-  max_tile_area_frac: 0.075
-  conflict_iou_thr: 0.85
-  conflict_sim_thr: 0.72
-  conflict_decay: 0.60
+  max_tile_area_frac: 0.055
+  conflict_iou_thr: 0.88
+  conflict_sim_thr: 0.92
+  conflict_decay: 0.65

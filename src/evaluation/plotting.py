@@ -133,7 +133,15 @@ def _plot_training_curves(hist: Dict, out_path: Path) -> None:
 
     cl = hist["cl_adapter"]
     ax1 = axes[0]
-    if "lambda" in cl:
+    if "alpha" in cl:
+        ax1.plot(cl["alpha"], cl["val_cos"], color="#2A9D8F", marker="o", linewidth=2.2, label="Held-Out LVIS Val EN <-> ZH Cosine")
+        ax1.plot(cl["alpha"], cl["val_top1_acc"], color="#337AB7", marker="s", linestyle="-.", linewidth=1.8, label="Held-Out LVIS Retrieval Top-1 Acc")
+        ax1.axhline(cl["raw_val_cos"][0], color="#D9534F", linestyle="--", linewidth=1.5, label=f"Raw Baseline Cosine ({cl['raw_val_cos'][0]:.4f})")
+        ax1.set_xlabel("Bilingual Bridge Fusion Weight (alpha; 0=Procrustes, 1=MT Bridge)")
+        ax1.set_ylabel("Cosine Similarity / Top-1 Accuracy")
+        ax1.set_title("(a) CL-Adapter Procrustes + Bridge Validation")
+        ax1.legend(frameon=False, loc="lower right", fontsize=8.3)
+    elif "lambda" in cl:
         ax1.semilogx(cl["lambda"], cl["val_cos"], color="#2A9D8F", marker="o", linewidth=2.2, label="Held-Out LVIS Val EN <-> ZH Cosine")
         ax1.semilogx(cl["lambda"], cl["train_cos"], color="#337AB7", marker="s", linestyle="-.", linewidth=1.6, alpha=0.85, label="Train EN <-> ZH Cosine")
         ax1.axhline(cl["raw_val_cos"][0], color="#D9534F", linestyle="--", linewidth=1.6, label=f"Raw Baseline Cosine ({cl['raw_val_cos'][0]:.4f})")

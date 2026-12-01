@@ -79,38 +79,69 @@ def evaluate_detector_on_split(
             torch.cuda.synchronize()
 
     t0 = time.perf_counter()
-    for img_id in tqdm(img_ids, desc=desc, leave=False):
-        img_info = coco_gt.loadImgs(img_id)[0]
-        raw_img = Image.open(img_dir / img_info["file_name"]).convert("RGB")
-        eval_img = apply_corruption(raw_img, corruption_regime, seed=int(img_id) + 1000)
+    if not use_sa_wbf:
+        batch_size = 8
+        for start in tqdm(range(0, len(img_ids), batch_size), desc=desc, leave=False):
+            chunk_ids = img_ids[start : start + batch_size]
+            eval_imgs = []
+            for img_id in chunk_ids:
+                img_info = coco_gt.loadImgs(img_id)[0]
+                raw_img = Image.open(img_dir / img_info["file_name"]).convert("RGB")
+                eval_imgs.append(apply_corruption(raw_img, corruption_regime, seed=int(img_id) + 1000))
 
-        out = engine.predict_image(
-            eval_img,
-            text_embeddings,
-            use_vis_adapter=use_vis_adapter,
-            use_luminance_guard=use_luminance_guard,
-            use_sa_wbf=use_sa_wbf,
-            use_conflict_suppression=use_conflict_suppression,
-            class_sim_matrix=class_sim_matrix,
-        )
-        cached_preds[img_id] = out
-
-        boxes = out["bboxes"]
-        scores = out["scores"]
-        labels = out["labels"]
-        for box, score, label in zip(boxes, scores, labels):
-            lbl = int(label)
-            if allowed_set is not None and lbl not in allowed_set:
-                continue
-            x1, y1, x2, y2 = float(box[0]), float(box[1]), float(box[2]), float(box[3])
-            results_coco.append(
-                {
-                    "image_id": int(img_id),
-                    "category_id": COCO_ID_MAP[lbl],
-                    "bbox": [x1, y1, max(0.0, x2 - x1), max(0.0, y2 - y1)],
-                    "score": float(score),
-                }
+            outs = engine.predict_batch_fast(
+                eval_imgs,
+                text_embeddings,
+                use_vis_adapter=use_vis_adapter,
+                use_luminance_guard=use_luminance_guard,
+                use_conflict_suppression=use_conflict_suppression,
+                class_sim_matrix=class_sim_matrix,
             )
+            for img_id, out in zip(chunk_ids, outs):
+                cached_preds[img_id] = out
+                for box, score, label in zip(out["bboxes"], out["scores"], out["labels"]):
+                    lbl = int(label)
+                    if allowed_set is not None and lbl not in allowed_set:
+                        continue
+                    x1, y1, x2, y2 = float(box[0]), float(box[1]), float(box[2]), float(box[3])
+                    results_coco.append(
+                        {
+                            "image_id": int(img_id),
+                            "category_id": COCO_ID_MAP[lbl],
+                            "bbox": [x1, y1, max(0.0, x2 - x1), max(0.0, y2 - y1)],
+                            "score": float(score),
+                        }
+                    )
+    else:
+        for img_id in tqdm(img_ids, desc=desc, leave=False):
+            img_info = coco_gt.loadImgs(img_id)[0]
+            raw_img = Image.open(img_dir / img_info["file_name"]).convert("RGB")
+            eval_img = apply_corruption(raw_img, corruption_regime, seed=int(img_id) + 1000)
+
+            out = engine.predict_image(
+                eval_img,
+                text_embeddings,
+                use_vis_adapter=use_vis_adapter,
+                use_luminance_guard=use_luminance_guard,
+                use_sa_wbf=True,
+                use_conflict_suppression=use_conflict_suppression,
+                class_sim_matrix=class_sim_matrix,
+            )
+            cached_preds[img_id] = out
+
+            for box, score, label in zip(out["bboxes"], out["scores"], out["labels"]):
+                lbl = int(label)
+                if allowed_set is not None and lbl not in allowed_set:
+                    continue
+                x1, y1, x2, y2 = float(box[0]), float(box[1]), float(box[2]), float(box[3])
+                results_coco.append(
+                    {
+                        "image_id": int(img_id),
+                        "category_id": COCO_ID_MAP[lbl],
+                        "bbox": [x1, y1, max(0.0, x2 - x1), max(0.0, y2 - y1)],
+                        "score": float(score),
+                    }
+                )
 
     if torch.cuda.is_available():
         torch.cuda.synchronize()

@@ -242,6 +242,46 @@ class WeDetectRPlusDetector:
         return self.base.rescale_results(results, ratios, offsets, ori_shapes, rescale=True)
 
     @torch.no_grad()
+    def predict_batch_fast(
+        self,
+        images: List[Image.Image],
+        text_embeddings: Tensor,
+        use_vis_adapter: bool = True,
+        use_luminance_guard: bool = True,
+        use_conflict_suppression: bool = True,
+        class_sim_matrix: Optional[np.ndarray] = None,
+    ) -> List[Dict[str, np.ndarray]]:
+        """High-throughput batched single-pass inference for fast evaluation across splits."""
+        dark_thr = float(self.cfg.get("vis_adapter", {}).get("luminance_guard_threshold", 55.0))
+        proc_imgs = [
+            adaptive_luminance_guard(im, dark_threshold=dark_thr) if use_luminance_guard else im.convert("RGB")
+            for im in images
+        ]
+        batch_outs = self._run_batch(proc_imgs, text_embeddings, use_vis_adapter=use_vis_adapter)
+
+        if use_conflict_suppression and class_sim_matrix is None:
+            norm_e = F.normalize(text_embeddings.float(), dim=-1)
+            class_sim_matrix = (norm_e @ norm_e.T).cpu().numpy()
+
+        sa_cfg = self.cfg.get("sa_wbf", {})
+        c_iou = float(sa_cfg.get("conflict_iou_thr", 0.88))
+        c_sim = float(sa_cfg.get("conflict_sim_thr", 0.92))
+        c_dec = float(sa_cfg.get("conflict_decay", 0.65))
+
+        results = []
+        for out in batch_outs:
+            bboxes = out["bboxes"].float().cpu().numpy()
+            scores = out["scores"].float().cpu().numpy()
+            labels = out["labels"].long().cpu().numpy()
+            if use_conflict_suppression and len(scores) > 1:
+                bboxes, scores, labels = semantic_conflict_suppression(
+                    bboxes, scores, labels, class_sim_matrix=class_sim_matrix,
+                    iou_thr=c_iou, sim_thr=c_sim, decay=c_dec,
+                )
+            results.append({"bboxes": bboxes, "scores": scores, "labels": labels})
+        return results
+
+    @torch.no_grad()
     def predict_image(
         self,
         image: Union[str, Path, Image.Image],

@@ -43,9 +43,12 @@ def build_demo(
 
     cl_ckpt = torch.load(cl_adapter_path, map_location=device, weights_only=False)
     cl_adapter = CrossLingualResidualAdapter(
-        embed_dim=cl_ckpt["embed_dim"], hidden_dim=cl_ckpt["hidden_dim"]
+        embed_dim=cl_ckpt["embed_dim"],
+        hidden_dim=cl_ckpt["hidden_dim"],
+        bridge_weight=cl_ckpt.get("bridge_weight", 0.85),
+        translator_model=cl_ckpt.get("translator_model", "Helsinki-NLP/opus-mt-en-zh"),
     ).to(device)
-    cl_adapter.load_state_dict(cl_ckpt["state_dict"])
+    cl_adapter.load_state_dict(cl_ckpt["state_dict"], strict=False)
     cl_adapter.eval()
 
     vis_ckpt = torch.load(vis_adapter_path, map_location=device, weights_only=False)
