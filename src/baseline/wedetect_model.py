@@ -140,7 +140,16 @@ def filter_scores_and_topk(
 # --------------------------------------------------------------------------- #
 #  Safe Checkpoint Loader (Bypasses mmengine/mmdet pickle metadata stubs)     #
 # --------------------------------------------------------------------------- #
-class _MMEngineSafeStub(dict):
+class _SafeStubMeta(type):
+    """Allow arbitrary class-level attribute/method lookups (e.g. `.min`, Enum members) during unpickling."""
+
+    def __getattr__(cls, name: str):
+        if name.startswith("__") and name.endswith("__"):
+            raise AttributeError(name)
+        return cls
+
+
+class _MMEngineSafeStub(dict, metaclass=_SafeStubMeta):
     """Harmless stub absorbing mmengine/mmdet/mmcv metadata objects inside checkpoints."""
 
     def __init__(self, *args, **kwargs):
@@ -149,6 +158,14 @@ class _MMEngineSafeStub(dict):
     def __setstate__(self, state):
         if isinstance(state, dict):
             self.update(state)
+
+    def __call__(self, *args, **kwargs):
+        return _MMEngineSafeStub()
+
+    def __getattr__(self, name: str):
+        if name.startswith("__") and name.endswith("__"):
+            raise AttributeError(name)
+        return _MMEngineSafeStub()
 
     def append(self, item):
         pass
@@ -159,12 +176,13 @@ class _MMEngineSafeStub(dict):
 
 class _SafeUnpickler(pickle.Unpickler):
     def find_class(self, module: str, name: str):
+        # Always stub mmengine/mmcv/mmdet/mmpretrain metadata classes
+        if module.startswith(("mmengine", "mmcv", "mmdet", "mmpretrain")):
+            return _MMEngineSafeStub
         try:
             return super().find_class(module, name)
         except (ModuleNotFoundError, AttributeError):
-            if module.startswith(("mmengine", "mmcv", "mmdet", "mmpretrain")):
-                return _MMEngineSafeStub
-            raise
+            return _MMEngineSafeStub
 
 
 def _make_safe_pickle_module() -> types.ModuleType:
