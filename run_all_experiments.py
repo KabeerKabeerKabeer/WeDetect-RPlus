@@ -239,13 +239,18 @@ def main() -> None:
     with open(results_dir / "qualitative_manifest.json", "w", encoding="utf-8") as f:
         json.dump(qual_manifest, f, indent=2)
 
-    # 6. Generate All 300-DPI Publication Plots
+    # 6. Generate All 300-DPI Publication Plots + Final PDF Report + PowerPoint Slides
     generate_all_figures(results_dir, figures_dir)
+    from scripts.build_report_pdf import build_report_pdf
+    from scripts.build_presentation_pptx import build_presentation_pptx
 
-    # 7. Bundle results, figures, splits manifest, and compact trained adapters into one zip
+    report_pdf = build_report_pdf(results_dir, figures_dir, Path("report/WeDetect_RPlus_Final_Report.pdf"))
+    slides_pptx = build_presentation_pptx(results_dir, figures_dir, Path("presentation/WeDetect_RPlus_Presentation.pptx"))
+
+    # 7. Bundle results, figures, splits manifest, compact trained adapters, report PDF, and PPTX into one zip
     bundle_path = Path("colab_results_bundle.zip")
     with zipfile.ZipFile(bundle_path, "w", zipfile.ZIP_DEFLATED) as zf:
-        for folder in (results_dir, figures_dir):
+        for folder in (results_dir, figures_dir, Path("report"), Path("presentation")):
             for p in sorted(folder.rglob("*")):
                 if p.is_file():
                     zf.write(p, p.as_posix())
@@ -256,7 +261,7 @@ def main() -> None:
         ):
             if extra.exists():
                 zf.write(extra, extra.as_posix())
-    print(f"\n=== DONE! Packaged full outputs into {bundle_path} ({bundle_path.stat().st_size / 1e6:.2f} MB) ===")
+    print(f"\n=== DONE! Packaged full outputs + PDF + PPTX into {bundle_path} ({bundle_path.stat().st_size / 1e6:.2f} MB) ===")
 
 
 if __name__ == "__main__":
