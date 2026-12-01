@@ -18,6 +18,8 @@ Extensions over the raw reference script (strictly non-mutating for baseline par
 from __future__ import annotations
 
 from collections import OrderedDict
+import pickle
+import types
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple, Union
 
@@ -136,6 +138,55 @@ def filter_scores_and_topk(
 
 
 # --------------------------------------------------------------------------- #
+#  Safe Checkpoint Loader (Bypasses mmengine/mmdet pickle metadata stubs)     #
+# --------------------------------------------------------------------------- #
+class _MMEngineSafeStub(dict):
+    """Harmless stub absorbing mmengine/mmdet/mmcv metadata objects inside checkpoints."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__()
+
+    def __setstate__(self, state):
+        if isinstance(state, dict):
+            self.update(state)
+
+    def append(self, item):
+        pass
+
+    def extend(self, items):
+        pass
+
+
+class _SafeUnpickler(pickle.Unpickler):
+    def find_class(self, module: str, name: str):
+        try:
+            return super().find_class(module, name)
+        except (ModuleNotFoundError, AttributeError):
+            if module.startswith(("mmengine", "mmcv", "mmdet", "mmpretrain")):
+                return _MMEngineSafeStub
+            raise
+
+
+def _make_safe_pickle_module() -> types.ModuleType:
+    mod = types.ModuleType("_safe_pickle")
+    for attr in dir(pickle):
+        setattr(mod, attr, getattr(pickle, attr))
+    mod.Unpickler = _SafeUnpickler
+    return mod
+
+
+def safe_load_state_dict(ckpt_path: Union[str, Path]) -> Dict[str, Tensor]:
+    """Load `state_dict` from a WeDetect/mmengine checkpoint without requiring mmengine."""
+    raw = torch.load(
+        str(ckpt_path),
+        map_location="cpu",
+        weights_only=False,
+        pickle_module=_make_safe_pickle_module(),
+    )
+    return raw["state_dict"] if isinstance(raw, dict) and "state_dict" in raw else raw
+
+
+# --------------------------------------------------------------------------- #
 #  Language Tower : XLM-RoBERTa                                               #
 # --------------------------------------------------------------------------- #
 class XLMRobertaLanguageBackbone(nn.Module):
@@ -144,9 +195,10 @@ class XLMRobertaLanguageBackbone(nn.Module):
     def __init__(
         self,
         model_name: str,
-        ckpt_path: str,
+        ckpt_path: Optional[str] = None,
         frozen_modules: Tuple[str, ...] = (),
         dropout: float = 0.0,
+        preloaded_state_dict: Optional[Dict[str, Tensor]] = None,
     ) -> None:
         super().__init__()
         self.frozen_modules = frozen_modules
@@ -161,14 +213,18 @@ class XLMRobertaLanguageBackbone(nn.Module):
 
         # Load language-tower weights directly from the WeDetect checkpoint
         new_state_dict: OrderedDict[str, Tensor] = OrderedDict()
-        raw_ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
-        state_dict = raw_ckpt["state_dict"] if "state_dict" in raw_ckpt else raw_ckpt
+        state_dict = preloaded_state_dict if preloaded_state_dict is not None else safe_load_state_dict(ckpt_path)
         for k, v in state_dict.items():
             if k.startswith("backbone.text_model."):
                 name = k.split("backbone.text_model.")[-1]
                 new_state_dict[name] = v
-        msg = self.load_state_dict(new_state_dict, strict=True)
-        print(f"[WeDetect TextTower] Loaded weights from {ckpt_path}: {msg}")
+        msg = self.load_state_dict(new_state_dict, strict=False)
+        critical_missing = [
+            k for k in msg.missing_keys if any(tok in k for tok in ("encoder.", "head.", "word_embeddings"))
+        ]
+        if critical_missing:
+            raise RuntimeError(f"Critical missing text-encoder weights: {critical_missing}")
+        print(f"[WeDetect TextTower] Loaded weights from {ckpt_path or 'preloaded'}: {msg}")
 
     def forward(self, text: Sequence[str], batch_size: int = 128) -> Tensor:
         """Encode a list of text prompts into 768-D embeddings (unnormalized)."""
@@ -706,10 +762,13 @@ class SimpleYOLOWorldDetector(nn.Module):
 # --------------------------------------------------------------------------- #
 #  Checkpoint Remapping & Loader                                              #
 # --------------------------------------------------------------------------- #
-def load_vision_checkpoint(model: SimpleYOLOWorldDetector, model_path: str) -> SimpleYOLOWorldDetector:
+def load_vision_checkpoint(
+    model: SimpleYOLOWorldDetector,
+    model_path: Optional[str] = None,
+    preloaded_state_dict: Optional[Dict[str, Tensor]] = None,
+) -> SimpleYOLOWorldDetector:
     """Remap an mmdet WeDetect checkpoint into SimpleYOLOWorldDetector."""
-    raw = torch.load(model_path, map_location="cpu", weights_only=False)
-    checkpoint = dict(raw["state_dict"] if "state_dict" in raw else raw)
+    checkpoint = dict(preloaded_state_dict if preloaded_state_dict is not None else safe_load_state_dict(model_path))
 
     for key in list(checkpoint.keys()):
         if "backbone" in key:
@@ -727,7 +786,7 @@ def load_vision_checkpoint(model: SimpleYOLOWorldDetector, model_path: str) -> S
             checkpoint[new_key] = checkpoint.pop(key)
 
     msg = model.load_state_dict(checkpoint, strict=False)
-    print(f"[WeDetect VisionTower] Loaded weights from {model_path}: {msg}")
+    print(f"[WeDetect VisionTower] Loaded weights from {model_path or 'preloaded'}: {msg}")
     return model
 
 
@@ -741,8 +800,11 @@ def load_wedetect_baseline(
 ) -> Tuple[SimpleYOLOWorldDetector, XLMRobertaLanguageBackbone]:
     """Convenience loader returning both (vision_detector, text_encoder) in eval mode."""
     dev = torch.device(device if torch.cuda.is_available() else "cpu")
-    text_encoder = XLMRobertaLanguageBackbone(language_model, checkpoint_path).to(dev).eval()
+    shared_state = safe_load_state_dict(checkpoint_path)
+    text_encoder = XLMRobertaLanguageBackbone(
+        language_model, checkpoint_path, preloaded_state_dict=shared_state
+    ).to(dev).eval()
     detector = SimpleYOLOWorldDetector(variant, score_thr=score_thr, nms_iou=nms_iou)
-    load_vision_checkpoint(detector, checkpoint_path)
+    load_vision_checkpoint(detector, checkpoint_path, preloaded_state_dict=shared_state)
     detector = detector.to(dev).eval()
     return detector, text_encoder
