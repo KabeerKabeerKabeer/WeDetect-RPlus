@@ -1,0 +1,69 @@
+# WeDetect-R+ Master Experiment Configuration
+# All experiments are deterministic (seed=42) and strictly leak-free.
+
+project:
+  name: "WeDetect-R+"
+  course: "Computer Vision — Fall 2026 (FAST-NUCES, Department of AI & DS)"
+  group: "G-09"
+  seed: 42
+
+baseline:
+  repo: "WeChatCV/WeDetect"
+  hf_repo: "fushh7/WeDetect"
+  variant: "base"
+  checkpoint_name: "wedetect_base.pth"
+  language_model: "FacebookAI/xlm-roberta-base"
+  img_size: [640, 640]
+  score_thr: 0.001
+  nms_iou: 0.7
+  pre_nms_topk: 30000
+  post_nms_topk: 300
+
+dataset:
+  coco_val_url: "http://images.cocodataset.org/zips/val2017.zip"
+  coco_ann_url: "http://images.cocodataset.org/annotations/annotations_trainval2017.zip"
+  data_root: "data/coco"
+  # Strictly disjoint splits drawn from COCO val2017 (5,000 images)
+  num_train_adapt: 800       # Used ONLY for self-distilled Vis-Adapter training
+  num_eval_clean: 500        # Stratified clean evaluation split (covers all 80 classes)
+  num_eval_small_crowd: 250  # Hard subset: >=3 small objects (area < 32^2) or >=10 instances
+  # Zero-shot unseen split: 20 strictly held-out COCO classes excluded from CL-Adapter training
+  # (and excluded from LVIS bilingual training pairs by exact + substring match)
+  unseen_coco_indices: [1, 4, 7, 10, 11, 14, 17, 20, 22, 25, 29, 34, 38, 40, 46, 51, 55, 63, 72, 77]
+
+cl_adapter:
+  hidden_dim: 384
+  dropout: 0.1
+  epochs: 80
+  batch_size: 128
+  lr: 1.5e-3
+  weight_decay: 1.0e-4
+  temperature: 0.07
+  lambda_cos: 1.0
+  lambda_nce: 0.5
+  lambda_id: 0.5
+  save_path: "checkpoints/cl_adapter.pth"
+
+vis_adapter:
+  bottleneck_ratio: 4
+  epochs: 8
+  batch_size: 8
+  lr: 1.0e-3
+  weight_decay: 1.0e-4
+  lambda_feat: 1.0
+  lambda_emb: 2.0
+  lambda_box: 0.5
+  clean_mix_prob: 0.25
+  luminance_guard_threshold: 55.0
+  save_path: "checkpoints/vis_adapter.pth"
+
+sa_wbf:
+  tile_grid: [2, 2]
+  overlap_ratio: 0.22
+  wbf_iou_thr: 0.55
+  global_weight: 1.0
+  tile_weight: 0.90
+  border_penalty: 0.70
+  conflict_iou_thr: 0.82
+  conflict_sim_thr: 0.62
+  conflict_decay: 0.45

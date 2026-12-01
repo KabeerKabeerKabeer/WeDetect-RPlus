@@ -1,0 +1,26 @@
+# Python / PyTorch
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# Large raw datasets & pretrained base checkpoints (auto-downloaded via scripts/Colab)
+data/coco/
+checkpoints/wedetect_tiny.pth
+checkpoints/wedetect_base.pth
+checkpoints/wedetect_large.pth
+checkpoints/wedetect_base_uni.pth
+checkpoints/xlm-roberta-base/
+*.zip
+*.tar.gz
+
+# Keep our compact trained WeDetect-R+ adapters & results tracked!
+!checkpoints/cl_adapter.pth
+!checkpoints/vis_adapter.pth
+!results/**
+!figures/**
+!report/**
+!presentation/**
