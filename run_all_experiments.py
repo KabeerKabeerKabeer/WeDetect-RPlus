@@ -97,7 +97,7 @@ def main() -> None:
     with torch.no_grad():
         raw_en_80 = text_encoder.encode_normalized(COCO_CLASSES_EN)
         raw_zh_80 = text_encoder.encode_normalized(COCO_CLASSES_ZH)
-        rplus_en_80 = encode_with_cl_adapter(text_encoder, cl_adapter, COCO_CLASSES_EN, use_prompt_ensemble=True)
+        rplus_en_80 = encode_with_cl_adapter(text_encoder, cl_adapter, COCO_CLASSES_EN, use_prompt_ensemble=False)
 
         cos_all_before = F.cosine_similarity(raw_en_80, raw_zh_80, dim=-1).mean().item()
         cos_all_after = F.cosine_similarity(rplus_en_80, raw_zh_80, dim=-1).mean().item()

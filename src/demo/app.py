@@ -88,7 +88,7 @@ def build_demo(
         # WeDetect-R+ (CL-Adapter + Vis-Adapter + optional SA-WBF)
         use_wbf = "Full" in rplus_mode
         t1 = time.perf_counter()
-        rplus_emb = encode_with_cl_adapter(text_encoder, cl_adapter, classes, use_prompt_ensemble=True)
+        rplus_emb = encode_with_cl_adapter(text_encoder, cl_adapter, classes, use_prompt_ensemble=False)
         impr_out = engine.predict_image(
             eval_img,
             rplus_emb,

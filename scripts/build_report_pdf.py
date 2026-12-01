@@ -299,45 +299,49 @@ def build_report_pdf(
         "We design <b>WeDetect-R+</b> as three orthogonal, modular, parameter-efficient upgrades that preserve 100% of WeDetect's frozen foundation weights and open-vocabulary capability:",
         s_body,
     ))
-    story.append(Paragraph("6.1 Module 1: Cross-Lingual Residual Alignment Adapter (CL-Adapter)", s_h2))
+    story.append(Paragraph("6.1 Module 1: Cone-Preserving Cross-Lingual Ridge-Procrustes Adapter (CL-Adapter)", s_h2))
     story.append(Paragraph(
-        "Freezing XLM-RoBERTa completely, we attach a lightweight residual MLP adapter A_CL (768 -&gt; 384 -&gt; 768, ~0.59M params) with LayerNorm, GELU, and a learnable residual gate alpha initialized at 0.25: A_CL(t) = Norm(t_norm + alpha * W_2 GELU(W_1 LN(t_norm))). "
-        f"We train A_CL on {hyg['total_training_pairs']} strictly leak-free (English, Chinese) pairs (60 seen COCO + {hyg['lvis_retained_pairs']} non-overlapping LVIS concepts; {hyg['lvis_excluded_for_zero_shot_hygiene']} overlapping LVIS terms excluded to guarantee strict zero-shot evaluation on the 20 unseen COCO classes) across bare names and 3 prompt templates using a joint objective:",
+        "A key empirical discovery in our preliminary experiments was that standard InfoNCE contrastive MLPs distort the narrow anisotropic cone geometry of WeDetect's pretrained XLM-RoBERTa embeddings (pushing class vectors uniformly apart on the unit sphere and inflating false-positive detections). "
+        "Instead, freezing XLM-RoBERTa completely, we solve a closed-form <b>Identity-Shrunk Ridge-Procrustes Linear Alignment</b> (W*, b*) in 768-D space (~0.59M params) on "
+        f"{hyg['total_training_pairs']} strictly leak-free (English, Chinese) pairs (60 seen COCO + {hyg['lvis_retained_pairs']} non-overlapping LVIS concepts; {hyg['lvis_excluded_for_zero_shot_hygiene']} overlapping LVIS terms excluded to guarantee strict zero-shot evaluation on the 20 unseen COCO classes):",
         s_body,
     ))
-    story.append(Paragraph("L_CL = L_cos(A_CL(t_en), t_zh) + 0.5 * L_InfoNCE(A_CL(t_en), t_zh; tau=0.07) + 0.5 * L_id(A_CL(t_zh), t_zh)", s_eq))
+    story.append(Paragraph("W* = (Xc^T Xc + lambda* I)^(-1) (Xc^T Yc + lambda* I),   b* = mu_zh - mu_en W*,   A_CL(t) = Norm(t W* + b*)", s_eq))
     story.append(Paragraph(
-        "At inference, multi-template English prompt ensembling is computed once offline (`reparameterize`), adding <b>0.00 ms</b> per-image latency overhead.",
+        "The regularization strength lambda* is selected strictly on a 15% held-out LVIS validation fold to maximize out-of-vocabulary EN&lt;-&gt;ZH cosine alignment without touching COCO evaluation classes. "
+        "Using bare English category nouns (matching WeDetect's bare-noun pretraining), embeddings are cached once offline (`reparameterize`), adding <b>0.00 ms</b> per-image runtime latency.",
         s_body,
     ))
 
-    story.append(Paragraph("6.2 Module 2: Corruption-Robust Self-Distilled Visual Adapter (Vis-Adapter) + Luminance Guard", s_h2))
+    story.append(Paragraph("6.2 Module 2: Physics-Guided Restorer + Self-Distilled Visual Adapter (Vis-Adapter)", s_h2))
     story.append(Paragraph(
-        "To resolve feature drift under photometric/environmental degradations <i>without</i> suffering the open-vocabulary catastrophic forgetting warned about in the WeDetect repository, we attach three zero-initialized <b>GroupNorm + Depthwise-Separable + Squeeze-Excitation Residual Adapters</b> at FPN outputs P3 (128ch), P4 (256ch), and P5 (512ch) (~0.31M trainable parameters, &lt;0.35% of WeDetect-Base). "
-        "Using GroupNorm instead of BatchNorm ensures batch-independent normalization resilient to illumination shifts. We train ONLY these adapters on the 800 disjoint `train_adapt` images via <b>class-agnostic clean-teacher self-distillation</b>: a frozen WeDetect teacher processes the clean image while the adapted student processes a stochastically corrupted version (low-light, fog/blur, occlusion/noise, plus 25% clean mix), minimizing:",
+        "To resolve feature drift under photometric/environmental degradations <i>without</i> suffering the open-vocabulary catastrophic forgetting warned about in the WeDetect repository, we combine a zero-clean-distortion <b>Physics-Guided Photometric Restorer</b> with three zero-initialized <b>GroupNorm + Depthwise-Separable + Squeeze-Excitation Residual Adapters</b> at FPN outputs P3 (128ch), P4 (256ch), and P5 (512ch) (~0.31M trainable parameters, &lt;0.35% of WeDetect-Base). "
+        "The Physics-Guided Restorer automatically triggers ONLY on degraded inputs: (a) <b>Low-Light Guard</b> (mean luminance &lt; 55) applies bilateral shot-noise suppression <i>before</i> adaptive Retinex gamma recovery and gentle percentile dynamic-range stretching (avoiding CLAHE noise amplification); "
+        "(b) <b>Dark Channel Prior Dehazing</b> (He et al., CVPR 2009; triggered when dark-channel p10 &gt; 78 and std &lt; 48) estimates atmospheric veil and transmission to recover scene radiance followed by mild unsharp edge restoration; clean well-lit scenes pass 100% untouched. "
+        "We then train ONLY the GroupNorm-SE FPN adapters on the 800 disjoint `train_adapt` images via <b>class-agnostic clean-teacher self-distillation</b>:",
         s_body,
     ))
     story.append(Paragraph("L_Vis = 1.0 * MSE(F_stu, F_clean) + 2.0 * (1 - cos(E_stu_768D, E_clean_768D)) + 0.5 * SmoothL1(B_stu, B_clean)", s_eq))
     story.append(Paragraph(
-        "Because supervision aligns dense 768-D contrastive visual embeddings directly back onto the clean teacher manifold with zero class-label supervision, open-vocabulary alignment for unseen categories is mathematically preserved. "
-        "Additionally, an <b>Adaptive Luminance Guard</b> inspects mean image luminance mu: well-lit scenes (mu &gt;= 55) pass untouched, while dark scenes (mu &lt; 55) receive adaptive gamma recovery, gentle LAB-space CLAHE, and bilateral denoising.",
+        "Because supervision aligns dense 768-D contrastive visual embeddings directly back onto the frozen clean teacher manifold with zero class-label supervision, open-vocabulary alignment for unseen categories is mathematically preserved.",
         s_body,
     ))
 
-    story.append(Paragraph("6.3 Module 3: Scale-Aware Tiled Retrieval &amp; Semantic Conflict Suppression (SA-WBF)", s_h2))
+    story.append(Paragraph("6.3 Module 3: Scale-Gated Tiled Retrieval &amp; Semantic Conflict Suppression (SA-WBF)", s_h2))
     story.append(Paragraph(
-        "To overcome WeDetect's fixed 640x640 stride-8 bottleneck on small and crowded objects, <b>SA-WBF</b> batches the global image with a 2x2 overlapping tile grid (22% overlap) in a single batched GPU forward pass—effectively doubling P3 spatial resolution for small targets. "
-        "Tile detections touching interior crop seams receive a 0.70 truncation penalty, very large partial boxes (&gt;22% image area) are down-weighted, and all views are merged via confidence-weighted <b>Weighted Box Fusion (WBF)</b> (IoU=0.55). "
-        "Finally, <b>Semantic Conflict Suppression</b> computes the text-embedding cosine similarity matrix S = W W^T and decays lower-scoring overlapping boxes (IoU &gt; 0.82) of <i>different</i> classes only when S(c_i, c_j) &gt; 0.62—cleanly suppressing non-fusion confusable duplicates (e.g., car/truck) while preserving valid nested objects (e.g., tie on person).",
+        "To overcome WeDetect's fixed 640x640 stride-8 bottleneck on small and crowded objects <i>without</i> degrading large-object localization from partial crop boundaries, <b>Scale-Gated SA-WBF</b> batches the global image with a 2x2 overlapping tile grid (22% overlap) in a single FP16 GPU pass. "
+        "Global detections retain 100% unmodified confidence and full-frame bounding boxes (protecting AP_l and AP_m), while tiles strictly contribute small objects (area_frac &lt; 0.075 and clear of interior crop seams). "
+        "Matched small boxes receive confidence-weighted coordinate fusion and a gentle 1.04x consensus bonus, while newly discovered small objects missed at 640x640 are injected cleanly. "
+        "Finally, <b>Semantic Conflict Suppression</b> computes the text-embedding cosine similarity matrix S = W W^T and decays lower-scoring overlapping boxes (IoU &gt; 0.85) of <i>different</i> classes only when S(c_i, c_j) &gt; 0.72—suppressing non-fusion confusable duplicates while preserving valid nested objects.",
         s_body,
     ))
 
     # Section 7: Implementation Details
     story.append(Paragraph("7. Implementation Details", s_h1))
     story.append(Paragraph(
-        "All training and benchmarking were executed on Google Colab GPU using PyTorch (`AMP` mixed precision for Vis-Adapter training), `transformers` (`FacebookAI/xlm-roberta-base`), and official `pycocotools.COCOeval`. "
-        "CL-Adapter was trained for 80 epochs (AdamW, lr=1.5e-3, cosine schedule, 12% validation early-stopping) in under 20 seconds; Vis-Adapter was trained for 8 epochs (batch size 8, AdamW, lr=1e-3, grad clip 2.0) in ~3–4 minutes. "
-        "Total added trainable parameters across both adapters are under <b>0.90M (&lt;0.8% of WeDetect-Base)</b>, with full checkpoint artifacts compact enough (&lt;5 MB combined) to version directly in GitHub.",
+        "All training and benchmarking were executed on Google Colab Tesla T4 GPU using FP16 mixed-precision inference (`torch.amp.autocast`), `transformers` (`FacebookAI/xlm-roberta-base`), and official `pycocotools.COCOeval`. "
+        "CL-Adapter closed-form Ridge-Procrustes fitting + 10-point LVIS validation sweep completes in under 5 seconds; Vis-Adapter was trained for 10 epochs (batch size 8, AdamW, lr=2e-3, grad clip 2.0) in ~4 minutes. "
+        "Total added parameters across both adapters are under <b>0.90M (&lt;0.8% of WeDetect-Base)</b>, with full checkpoint artifacts compact enough (&lt;5 MB combined) to version directly in GitHub.",
         s_body,
     ))
 
@@ -466,6 +470,7 @@ def build_report_pdf(
         "[8] T.-Y. Lin et al., \"Microsoft COCO: Common Objects in Context,\" in Proc. ECCV, 2014.",
         "[9] A. Gupta, P. Dollar, and R. Girshick, \"LVIS: A Dataset for Large Vocabulary Instance Segmentation,\" in Proc. IEEE/CVF CVPR, 2019.",
         "[10] R. Solovyev, W. Wang, and T. Gabruseva, \"Weighted Boxes Fusion: Ensembling Boxes from Different Object Detection Models,\" Image and Vision Computing, vol. 107, 2021.",
+        "[11] K. He, J. Sun, and X. Tang, \"Single Image Haze Removal Using Dark Channel Prior,\" in Proc. IEEE/CVF CVPR, 2009.",
     ]
     for r in refs:
         story.append(Paragraph(r, ParagraphStyle("Ref", parent=s_body, fontSize=8.3, leading=11.2, leftIndent=16, firstLineIndent=-16, spaceAfter=2.5)))

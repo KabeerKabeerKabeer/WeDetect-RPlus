@@ -46,9 +46,9 @@ cl_adapter:
 
 vis_adapter:
   bottleneck_ratio: 4
-  epochs: 8
+  epochs: 10
   batch_size: 8
-  lr: 1.0e-3
+  lr: 2.0e-3
   weight_decay: 1.0e-4
   lambda_feat: 1.0
   lambda_emb: 2.0
@@ -62,8 +62,8 @@ sa_wbf:
   overlap_ratio: 0.22
   wbf_iou_thr: 0.55
   global_weight: 1.0
-  tile_weight: 0.90
-  border_penalty: 0.70
-  conflict_iou_thr: 0.82
-  conflict_sim_thr: 0.62
-  conflict_decay: 0.45
+  tile_weight: 0.88
+  max_tile_area_frac: 0.075
+  conflict_iou_thr: 0.85
+  conflict_sim_thr: 0.72
+  conflict_decay: 0.60

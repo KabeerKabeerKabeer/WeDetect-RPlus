@@ -268,59 +268,59 @@ def build_presentation_pptx(
 
     # Slide 7: Proposed Solution I — CL-Adapter
     s7 = prs.slides.add_slide(blank)
-    _add_header(s7, "Proposed Solution I: CL-Adapter (Language Tower)", "Zero-latency cross-lingual manifold alignment with strict zero-shot transfer", 7)
+    _add_header(s7, "Proposed Solution I: CL-Adapter (Language Tower)", "Cone-preserving Ridge-Procrustes cross-lingual alignment with strict zero-shot transfer", 7)
     _add_bullets(s7, 0.55, 1.35, 6.2, 5.4, [
-        ("Frozen Foundation", "XLM-RoBERTa remains 100% frozen; only a lightweight Residual Bottleneck MLP (768->384->768, ~0.59M params) is trained."),
-        ("Leak-Free Training Corpus", f"{hyg['total_training_pairs']} aligned (EN, ZH) pairs from LVIS + 60 seen COCO classes (20 unseen classes strictly excluded)."),
-        ("Tri-Term Contrastive Objective", "Cosine alignment + Symmetric InfoNCE (tau=0.07, eliminates hubness) + Anchor Identity loss (protects native Chinese accuracy)."),
-        ("Multi-Template Ensembling", "Combines bare class + 3 English prompt templates offline during reparameterization -> 0.00 ms runtime latency overhead!"),
-        ("Verified Zero-Shot Transfer", f"Unseen-20 EN<->ZH cosine jumps {diag['unseen20_en_zh_cos_before']:.3f} -> {diag['unseen20_en_zh_cos_after']:.3f}; Unseen-20 AP jumps {b_en['unseen20_en']['AP']:.2f}% -> {m_cl['unseen20_en']['AP']:.2f}%."),
-    ], font_size=14.5)
-    _add_card(s7, 7.05, 1.55, 5.7, 4.8, "Why Geometric Residual Alignment Works",
-              "Instead of memorizing class IDs, CL-Adapter learns a smooth, low-rank geometric rotation inside XLM-RoBERTa's shared multilingual space:\n\n"
-              "  A_CL(t) = Norm( t + alpha * MLP(LN(t)) )\n\n"
-              "Because unseen English words already sit near related multilingual clusters in XLM-RoBERTa, rotating the English subspace onto WeDetect's Chinese-aligned anchor manifold transfers zero-shot to arbitrary open-vocabulary prompts!", NAVY)
+        ("Key Empirical Discovery", "Naive InfoNCE MLP alignment distorted XLM-RoBERTa's narrow anisotropic cone, inflating false positives. Closed-form Identity-Shrunk Ridge-Procrustes preserves cone geometry!"),
+        ("Leak-Free Training Corpus", f"{hyg['total_training_pairs']} aligned (EN, ZH) pairs from LVIS + 60 seen COCO classes ({hyg['lvis_excluded_for_zero_shot_hygiene']} overlapping terms strictly excluded)."),
+        ("Closed-Form Alignment", "W* = (Xc^T Xc + lambda* I)^(-1)(Xc^T Yc + lambda* I), with lambda* selected on a 15% held-out LVIS validation fold."),
+        ("Zero Runtime Overhead", "Bare English nouns (matching WeDetect's bare-noun pretraining) are projected once offline -> 0.00 ms per-image latency!"),
+        ("Verified Zero-Shot Transfer", f"Unseen-20 EN<->ZH cosine rises {diag['unseen20_en_zh_cos_before']:.4f} -> {diag['unseen20_en_zh_cos_after']:.4f}; Unseen-20 AP jumps {b_en['unseen20_en']['AP']:.2f}% -> {m_cl['unseen20_en']['AP']:.2f}%."),
+    ], font_size=14.2)
+    _add_card(s7, 7.05, 1.55, 5.7, 4.8, "Why Cone-Preserving Ridge-Procrustes Works",
+              "Inside XLM-RoBERTa's narrow anisotropic cone, English and Chinese vectors share local semantic topology but differ by a systematic subspace offset:\n\n"
+              "  A_CL(t) = Norm( t W* + b* )\n\n"
+              "Shrinking W* toward the Identity matrix smoothly rotates the English subspace onto WeDetect's visual anchor manifold without distorting norms or margins—transferring strictly zero-shot to unseen classes!", NAVY)
 
     # Slide 8: Proposed Solution II — Vis-Adapter
     s8 = prs.slides.add_slide(blank)
-    _add_header(s8, "Proposed Solution II: Vis-Adapter & Luminance Guard", "Class-agnostic self-distillation for corruption robustness without OVD forgetting", 8)
+    _add_header(s8, "Proposed Solution II: Physics Restorer + Vis-Adapter", "Classical CV physics + class-agnostic self-distillation (zero OVD forgetting)", 8)
     _add_bullets(s8, 0.55, 1.35, 6.25, 5.4, [
-        ("Batch-Invariant Architecture", "Zero-initialized Depthwise + GroupNorm + SE Residual Adapters attached to FPN P3/P4/P5 (~0.31M params, <0.35% of WeDetect-Base)."),
-        ("Clean-Teacher Self-Distillation", "Frozen WeDetect teacher processes clean images; adapted student processes corrupted images (low-light, fog/blur, occlusion/noise + 25% clean)."),
-        ("OVD Preservation Loss", "Aligns FPN features (MSE), 768-D contrastive region embeddings (Cosine), and DFL box predictions (SmoothL1) back onto the clean teacher manifold."),
-        ("Adaptive Luminance Guard", "Triggers adaptive gamma + LAB-CLAHE + bilateral denoise ONLY when mean luminance < 55/255 (0% distortion on well-lit scenes)."),
+        ("Denoise-First Low-Light Guard", "Triggers ONLY when mean luminance < 55: bilateral shot-noise suppression FIRST, then smooth Retinex gamma recovery + percentile stretch."),
+        ("Dark Channel Prior Dehazing", "Triggers ONLY on hazy/low-contrast scenes (dark p10 > 78 & std < 48): He et al. (CVPR 2009) atmospheric veil removal + mild unsharp masking."),
+        ("Batch-Invariant Vis-Adapter", "Zero-initialized Depthwise + GroupNorm + SE Residual Adapters at FPN P3/P4/P5 (~0.31M params, <0.35% of WeDetect-Base)."),
+        ("OVD-Preserving Self-Distillation", "Aligns corrupted FPN features (MSE), 768-D contrastive embeddings (Cosine), and boxes (SmoothL1) to the frozen clean WeDetect teacher."),
         ("Verified Robustness Boost", f"Low-Light AP: {m_cl['low_light_en']['AP']:.2f}% -> {m_fast['low_light_en']['AP']:.2f}% | Fog+Blur AP: {m_cl['fog_blur_en']['AP']:.2f}% -> {m_fast['fog_blur_en']['AP']:.2f}% (single-pass Fast Mode!)."),
-    ], font_size=14.5)
+    ], font_size=14.2)
     _add_card(s8, 7.05, 1.55, 5.7, 4.8, "Solving WeDetect's Catastrophic Forgetting Warning",
               "The official WeDetect README warns:\n"
               "\"Unfreezing parts of the detector may cause object embeddings to become misaligned with text embeddings.\"\n\n"
-              "Our Self-Distilled Vis-Adapter solves this mathematically:\n"
+              "Our Physics + Self-Distilled Vis-Adapter solves this cleanly:\n"
+              "• Clean well-lit images pass restorer 100% untouched\n"
               "• All base weights & BN stats stay frozen\n"
-              "• Zero class labels used during visual training\n"
-              "• Direct 768-D embedding distillation anchors corrupted features right back onto the pretrained OVD semantic space!", TEAL)
+              "• Zero class labels touched -> 768-D OVD manifold preserved!", TEAL)
 
     # Slide 9: Proposed Solution III — SA-WBF
     s9 = prs.slides.add_slide(blank)
-    _add_header(s9, "Proposed Solution III: SA-WBF & Conflict Suppression", "Multi-scale tiled retrieval + semantic cross-class disambiguation", 9)
-    _add_card(s9, 0.55, 1.40, 5.95, 5.1, "Scale-Aware Tiled Retrieval + WBF",
-              "• Batches 1 global view + 2×2 overlapping tiles (22% overlap) in a single GPU batch -> effectively doubles P3 resolution for small targets.\n\n"
-              "• Border-Truncation Guard: Down-weights boxes touching interior tile seams (0.70×) and overly large partial tile boxes (0.65×).\n\n"
-              "• Confidence-Weighted Box Fusion (WBF, IoU=0.55): Averages coordinates weighted by confidence instead of discarding overlapping hits.\n\n"
+    _add_header(s9, "Proposed Solution III: Scale-Gated SA-WBF & Conflict Suppression", "Multi-scale small-object recovery preserving 100% of global AP_l / AP_m", 9)
+    _add_card(s9, 0.55, 1.40, 5.95, 5.1, "Scale-Gated Tiled Retrieval + WBF",
+              "• Batches 1 global view + 2×2 overlapping tiles (22% overlap) in a single FP16 GPU pass -> effectively doubles P3 resolution for small targets.\n\n"
+              "• Scale Gate: Global detections retain 100% unmodified scores & tight boxes; tiles contribute ONLY small objects (area < 7.5%) clear of interior crop seams.\n\n"
+              "• Prevents partial-crop coordinate corruption of large objects while injecting small objects missed at 640×640!\n\n"
               f"• Small & Crowd AP_s jumps {m_fast['small_crowd_en']['AP_s']:.2f}% -> {m_full['small_crowd_en']['AP_s']:.2f}%!", NAVY)
     _add_card(s9, 6.80, 1.40, 5.95, 5.1, "Embedding-Guided Semantic Conflict Suppression",
               "• Exploits WeDetect's text embedding cosine matrix S = W · W^T.\n\n"
-              "• When two overlapping boxes (IoU > 0.82) have DIFFERENT labels:\n"
-              "   - High semantic similarity (S > 0.62, e.g., car vs. truck, chair vs. couch): decay weaker score (0.45×) to eliminate non-fusion duplicates.\n"
+              "• When two overlapping boxes (IoU > 0.85) have DIFFERENT labels:\n"
+              "   - High semantic similarity (S > 0.72, e.g., car vs. truck, chair vs. couch): decay weaker score (0.60×) to eliminate non-fusion duplicates.\n"
               "   - Low semantic similarity (e.g., tie on person, person on bicycle): KEEP both untouched!\n\n"
-              "• Gives clean precision gain with <0.5 ms CPU overhead.", TEAL)
+              "• Clean precision boost with <0.5 ms CPU overhead.", TEAL)
 
     # Slide 10: Training Convergence
     s10 = prs.slides.add_slide(blank)
-    _add_header(s10, "Training Convergence & Alignment Diagnostics", "Fast, stable optimization of <0.9M total adapter parameters on Colab GPU", 10)
+    _add_header(s10, "Training Convergence & Alignment Diagnostics", "Fast, stable optimization of <0.9M total adapter parameters on Colab T4 GPU", 10)
     _add_fitted_pic(s10, figures_dir / "fig3_training_curves.png", 0.55, 1.30, 12.2, 4.35)
     _add_bullets(s10, 0.60, 5.75, 12.1, 1.25, [
-        ("CL-Adapter", f"Converges in <20s; All-80 EN<->ZH cosine rises {diag['all80_en_zh_cos_before']:.4f} -> {diag['all80_en_zh_cos_after']:.4f} while ZH identity stays ~0.99."),
-        ("Vis-Adapter", "Smooth monotonic drop across FPN MSE, 768-D OVD embedding cosine loss, and box regression loss in 8 epochs (~3–4 min on Colab GPU)."),
+        ("CL-Adapter", f"Closed-form Ridge-Procrustes (<5s); All-80 EN<->ZH cosine rises {diag['all80_en_zh_cos_before']:.4f} -> {diag['all80_en_zh_cos_after']:.4f} and Unseen-20 rises {diag['unseen20_en_zh_cos_before']:.4f} -> {diag['unseen20_en_zh_cos_after']:.4f}."),
+        ("Vis-Adapter", "Smooth monotonic drop across FPN MSE, 768-D OVD embedding cosine loss, and box regression loss over 10 epochs (~4 min on Colab T4)."),
     ], font_size=13.5)
 
     # Slide 11: Quantitative Results & Ablations

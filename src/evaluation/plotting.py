@@ -133,12 +133,21 @@ def _plot_training_curves(hist: Dict, out_path: Path) -> None:
 
     cl = hist["cl_adapter"]
     ax1 = axes[0]
-    ax1.plot(cl["epoch"], cl["cos_sim_en_zh"], color="#2A9D8F", linewidth=2.2, label="EN <-> ZH Alignment Cosine")
-    ax1.plot(cl["epoch"], cl["cos_sim_zh_id"], color="#264653", linestyle="--", linewidth=1.8, label="ZH Anchor Identity Preservation")
-    ax1.set_xlabel("Epoch")
-    ax1.set_ylabel("Mean Cosine Similarity")
-    ax1.set_title("(a) CL-Adapter Cross-Lingual Alignment Training")
-    ax1.legend(frameon=False, loc="lower right")
+    if "lambda" in cl:
+        ax1.semilogx(cl["lambda"], cl["val_cos"], color="#2A9D8F", marker="o", linewidth=2.2, label="Held-Out LVIS Val EN <-> ZH Cosine")
+        ax1.semilogx(cl["lambda"], cl["train_cos"], color="#337AB7", marker="s", linestyle="-.", linewidth=1.6, alpha=0.85, label="Train EN <-> ZH Cosine")
+        ax1.axhline(cl["raw_val_cos"][0], color="#D9534F", linestyle="--", linewidth=1.6, label=f"Raw Baseline Cosine ({cl['raw_val_cos'][0]:.4f})")
+        ax1.set_xlabel("Identity-Shrunk Ridge Regularization (lambda)")
+        ax1.set_ylabel("Mean EN <-> ZH Cosine Similarity")
+        ax1.set_title("(a) CL-Adapter Ridge-Procrustes Validation Curve")
+        ax1.legend(frameon=False, loc="lower right", fontsize=8.5)
+    else:
+        ax1.plot(cl["epoch"], cl["cos_sim_en_zh"], color="#2A9D8F", linewidth=2.2, label="EN <-> ZH Alignment Cosine")
+        ax1.plot(cl["epoch"], cl["cos_sim_zh_id"], color="#264653", linestyle="--", linewidth=1.8, label="ZH Anchor Identity Preservation")
+        ax1.set_xlabel("Epoch")
+        ax1.set_ylabel("Mean Cosine Similarity")
+        ax1.set_title("(a) CL-Adapter Cross-Lingual Alignment Training")
+        ax1.legend(frameon=False, loc="lower right")
     ax1.grid(linestyle=":", alpha=0.5)
 
     vis = hist["vis_adapter"]

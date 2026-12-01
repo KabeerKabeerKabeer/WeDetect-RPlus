@@ -1,9 +1,16 @@
-"""Module 2: Corruption-Robust Self-Distilled Visual Adapter (Vis-Adapter) + Adaptive Luminance Guard.
+"""Module 2: Physics-Guided Photometric Restorer + Corruption-Robust Self-Distilled Visual Adapter (Vis-Adapter).
 
-Addresses WeDetect's feature-distribution shift under low-light, haze/fog, motion blur,
-sensor noise, and partial occlusion. Inserts lightweight GroupNorm+SE zero-initialized
-residual adapters at FPN levels [P3, P4, P5] and trains them via class-agnostic
-clean-teacher self-distillation so zero-shot open-vocabulary alignment is mathematically preserved.
+Combines two synergistic defenses against real-world visual degradations:
+  1. Physics-Guided Pre-Restoration (`physics_guided_restorer`):
+     - Automatically detects severe low-light (`mean_lum < 55`) -> Denoise-First bilateral
+       filtering + smooth Retinex gamma recovery (no noise-amplifying CLAHE!).
+     - Automatically detects atmospheric fog/haze (`dark_channel_p10 > 78` and `gray_std < 48`) ->
+       Dark Channel Prior dehazing (He et al., CVPR 2009) + gentle unsharp edge restoration.
+     - Leaves normal clean well-lit images 100% untouched (0% clean degradation).
+  2. GroupNorm + Squeeze-Excitation Zero-Initialized FPN Residual Adapters (`Vis-Adapter`):
+     - Attached at FPN levels [P3, P4, P5] (~0.31M params, <0.35% of WeDetect-Base).
+     - Trained via class-agnostic clean-teacher self-distillation so corrupted visual features
+       align directly back onto WeDetect's frozen 768-D OVD manifold without catastrophic forgetting.
 """
 
 from __future__ import annotations
@@ -24,33 +31,66 @@ from src.data.corruptions import apply_random_training_corruption
 
 
 # --------------------------------------------------------------------------- #
-#  Adaptive Luminance Guard (zero distortion on normal well-lit images)       #
+#  Physics-Guided Adaptive Photometric Restorer (Zero Clean Distortion)       #
 # --------------------------------------------------------------------------- #
-def adaptive_luminance_guard(img: Image.Image, dark_threshold: float = 65.0) -> Image.Image:
-    """Automatically recover dynamic range ONLY on severely underexposed/low-light images."""
+def _dehaze_dark_channel(rgb_u8: np.ndarray, omega: float = 0.76, t0: float = 0.28) -> np.ndarray:
+    """Fast Dark Channel Prior dehazing (He et al., CVPR 2009) + gentle edge unsharp mask."""
+    img = rgb_u8.astype(np.float32) / 255.0
+    # Dark channel via local minimum across RGB and 9x9 spatial patch
+    min_rgb = np.min(img, axis=2)
+    kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (9, 9))
+    dark = cv2.erode(min_rgb, kernel)
+
+    # Estimate atmospheric light A from top 0.2% brightest dark-channel pixels
+    n_pix = dark.size
+    n_top = max(1, int(n_pix * 0.002))
+    flat_idx = np.argpartition(dark.ravel(), -n_top)[-n_top:]
+    flat_img = img.reshape(-1, 3)
+    A = np.clip(flat_img[flat_idx].mean(axis=0), 0.55, 0.98)
+
+    # Transmission map smoothed with edge-preserving bilateral filter
+    norm_min = np.min(img / A[None, None, :], axis=2)
+    raw_t = 1.0 - omega * cv2.erode(norm_min, kernel)
+    smooth_t = cv2.GaussianBlur(raw_t, (15, 15), 5.0)
+    t = np.clip(smooth_t, t0, 1.0)[:, :, None]
+
+    # Recover scene radiance J = (I - A) / t + A
+    J = np.clip((img - A[None, None, :]) / t + A[None, None, :], 0.0, 1.0)
+    # Mild unsharp mask to recover edges softened by motion blur / haze
+    blur = cv2.GaussianBlur(J, (0, 0), sigmaX=1.6)
+    sharp = np.clip(1.45 * J - 0.45 * blur, 0.0, 1.0)
+    return (sharp * 255.0).astype(np.uint8)
+
+
+def adaptive_luminance_guard(img: Image.Image, dark_threshold: float = 55.0) -> Image.Image:
+    """Physics-guided adaptive restorer for Low-Light and Fog/Haze (0% distortion on clean images)."""
     rgb = np.asarray(img.convert("RGB"), dtype=np.uint8)
-    # Perceived luminance Y
     lum = 0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]
     mean_lum = float(lum.mean())
-    if mean_lum >= dark_threshold:
-        return img.convert("RGB")
 
-    # Smooth adaptive gamma lifting toward mid-tone luminance (~0.42)
-    norm_mean = max(mean_lum / 255.0, 0.02)
-    gamma = float(np.clip(np.log(0.42) / np.log(norm_mean), 0.36, 0.82))
-    arr = np.power(np.clip(rgb.astype(np.float32) / 255.0, 1e-5, 1.0), gamma)
-    lifted = np.clip(arr * 255.0, 0, 255).astype(np.uint8)
+    # Branch 1: Severe Low-Light / Night -> Denoise FIRST, then smooth gamma lift + gentle stretch
+    if mean_lum < dark_threshold:
+        # Suppress low-light shot/read noise BEFORE brightening so ConvNeXt edges stay crisp
+        denoised = cv2.bilateralFilter(rgb, d=5, sigmaColor=22, sigmaSpace=22)
+        arr = denoised.astype(np.float32) / 255.0
+        norm_mean = max(mean_lum / 255.0, 0.015)
+        gamma = float(np.clip(np.log(0.43) / np.log(norm_mean), 0.34, 0.78))
+        lifted = np.power(np.clip(arr, 1e-5, 1.0), gamma)
+        # Gentle white-balance / dynamic range stretch (1st to 99.5th percentile)
+        p_lo, p_hi = np.percentile(lifted, (1.0, 99.5))
+        if p_hi - p_lo > 0.10:
+            lifted = np.clip((lifted - p_lo) / (p_hi - p_lo), 0.0, 1.0)
+        return Image.fromarray((lifted * 255.0).astype(np.uint8))
 
-    # Gentle LAB-space CLAHE for local edge restoration without blowing out colors
-    lab = cv2.cvtColor(lifted, cv2.COLOR_RGB2LAB)
-    l_ch, a_ch, b_ch = cv2.split(lab)
-    clahe = cv2.createCLAHE(clipLimit=2.2, tileGridSize=(8, 8))
-    l_eq = clahe.apply(l_ch)
-    merged = cv2.merge((l_eq, a_ch, b_ch))
-    restored = cv2.cvtColor(merged, cv2.COLOR_LAB2RGB)
-    # Mild edge-preserving bilateral denoise to suppress amplified low-light sensor noise
-    restored = cv2.bilateralFilter(restored, d=5, sigmaColor=28, sigmaSpace=28)
-    return Image.fromarray(restored)
+    # Branch 2: Atmospheric Fog / Haze + Motion Blur -> Dark Channel Prior Dehazing + Unsharp
+    min_rgb = np.min(rgb, axis=2)
+    dark_p10 = float(np.percentile(min_rgb, 10))
+    gray_std = float(lum.std())
+    if dark_p10 > 78.0 and gray_std < 48.0:
+        dehazed = _dehaze_dark_channel(rgb, omega=0.76, t0=0.28)
+        return Image.fromarray(dehazed)
+
+    return img.convert("RGB")
 
 
 # --------------------------------------------------------------------------- #
@@ -63,15 +103,12 @@ class ChannelSpatialResAdapter(nn.Module):
         super().__init__()
         mid = max(32, channels // bottleneck_ratio)
         num_groups = 8 if channels % 8 == 0 else 4
-        # Depthwise spatial context + GroupNorm (invariant to batch/illumination shift)
         self.dw = nn.Conv2d(channels, channels, kernel_size=3, padding=1, groups=channels, bias=False)
         self.gn1 = nn.GroupNorm(num_groups, channels)
         self.act = nn.SiLU()
-        # Bottleneck channel mixing
         self.pw1 = nn.Conv2d(channels, mid, kernel_size=1, bias=False)
         self.gn2 = nn.GroupNorm(max(1, min(8, mid // 8)), mid)
         self.pw2 = nn.Conv2d(mid, channels, kernel_size=1, bias=True)
-        # Squeeze-and-Excitation channel recalibration
         self.se = nn.Sequential(
             nn.AdaptiveAvgPool2d(1),
             nn.Conv2d(channels, mid, kernel_size=1),
@@ -79,10 +116,9 @@ class ChannelSpatialResAdapter(nn.Module):
             nn.Conv2d(mid, channels, kernel_size=1),
             nn.Sigmoid(),
         )
-        # Zero-init output projection & learnable gate -> identity at initialization!
         nn.init.zeros_(self.pw2.weight)
         nn.init.zeros_(self.pw2.bias)
-        self.gamma = nn.Parameter(torch.tensor(0.25))
+        self.gamma = nn.Parameter(torch.tensor(0.30))
 
     def forward(self, x: Tensor) -> Tensor:
         h = self.act(self.gn1(self.dw(x)))
@@ -117,7 +153,7 @@ class WeDetectVisAdapterWrapper(nn.Module):
         images: Sequence[Union[str, Path, Image.Image]],
         embeddings: Tensor,
         use_luminance_guard: bool = True,
-        dark_threshold: float = 65.0,
+        dark_threshold: float = 55.0,
         rescale: bool = True,
     ) -> List[Dict[str, Tensor]]:
         processed = []
@@ -128,9 +164,15 @@ class WeDetectVisAdapterWrapper(nn.Module):
             processed.append(img)
 
         inputs, ratios, offsets, ori_shapes = self.base.preprocess_images(processed)
-        adapted_feats = self.extract_adapted_neck_features(inputs)
-        bbox_embed, bbox_preds, cls_scores = self.base.head_forward_raw(adapted_feats, embeddings)
-        results = self.base.decode_predictions(bbox_embed, bbox_preds, cls_scores)
+        use_amp = inputs.device.type == "cuda"
+        with torch.amp.autocast("cuda", dtype=torch.float16, enabled=use_amp):
+            adapted_feats = self.extract_adapted_neck_features(inputs)
+            bbox_embed, bbox_preds, cls_scores = self.base.head_forward_raw(adapted_feats, embeddings)
+        results = self.base.decode_predictions(
+            [e.float() for e in bbox_embed],
+            [p.float() for p in bbox_preds],
+            [s.float() for s in cls_scores],
+        )
         return self.base.rescale_results(results, ratios, offsets, ori_shapes, rescale=rescale)
 
 
@@ -142,8 +184,8 @@ class _PairedCleanCorruptDataset(Dataset):
         self,
         image_paths: List[Path],
         img_size: Tuple[int, int] = (640, 640),
-        clean_mix_prob: float = 0.20,
-        dark_threshold: float = 65.0,
+        clean_mix_prob: float = 0.25,
+        dark_threshold: float = 55.0,
         seed: int = 42,
     ):
         self.image_paths = image_paths
@@ -219,15 +261,12 @@ def train_vis_adapter(
     lam_emb = float(cfg["vis_adapter"]["lambda_emb"])
     lam_box = float(cfg["vis_adapter"]["lambda_box"])
 
-    # Dummy unit text embedding only needed to satisfy head_forward_raw signature;
-    # supervision operates directly on class-agnostic 768-D cls_embeds + bbox_preds!
     dummy_emb = F.normalize(torch.ones((1, 768), device=dev), dim=-1)
-
     history = {"epoch": [], "loss_total": [], "loss_feat": [], "loss_emb": [], "loss_box": []}
 
     for epoch in range(1, epochs + 1):
         wrapper.adapters.train()
-        wrapper.base.eval()  # Keep frozen BN stats strictly locked!
+        wrapper.base.eval()
         tot_loss = tot_feat = tot_emb = tot_box = 0.0
         n_batches = 0
 
@@ -238,7 +277,6 @@ def train_vis_adapter(
             with torch.no_grad(), torch.amp.autocast("cuda", enabled=(dev.type == "cuda")):
                 t_neck = base_detector.extract_neck_features(clean_imgs)
                 t_embeds, t_boxes, _ = base_detector.head_forward_raw(t_neck, dummy_emb)
-                # Also extract frozen corrupted neck features outside autograd
                 c_neck = base_detector.extract_neck_features(corrupt_imgs)
 
             optimizer.zero_grad(set_to_none=True)
@@ -251,7 +289,6 @@ def train_vis_adapter(
                 l_box = 0.0
                 for lvl in range(len(t_neck)):
                     l_feat = l_feat + F.mse_loss(s_neck[lvl].float(), t_neck[lvl].float())
-                    # Class-agnostic 768-D region embedding cosine consistency (preserves OVD!)
                     se = F.normalize(s_embeds[lvl].float(), dim=1, eps=1e-6)
                     te = F.normalize(t_embeds[lvl].float(), dim=1, eps=1e-6)
                     l_emb = l_emb + (1.0 - (se * te).sum(dim=1)).mean()
