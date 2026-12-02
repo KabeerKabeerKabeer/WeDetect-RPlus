@@ -196,7 +196,7 @@ def build_ppe_presentation_pptx(
     _card(s2, 4.74, 1.30, 3.85, 2.55, "RF-DETR (ICLR 2026) — Pareto CCTV",
           "Roboflow100 (RF100) accuracy-latency Pareto paradigm motivates our RF100 Construction Safety benchmark + Fast CCTV vs. High-Recall Audit (SA-WBF) operating points.", AMBER)
     _card(s2, 8.93, 1.30, 3.85, 2.55, "SL-HOI (CVPR 2026) — Safe-HOI",
-          "Frozen-foundation lightweight adaptation (<1.2% params, zero OVD forgetting) + real-time Human-Object Interaction reasoning for PPE compliance & machinery proximity!", TEAL)
+          "Frozen-foundation lightweight adaptation (2.64% trainable params, 99.3% OVD retention) + real-time Human-Object Interaction reasoning for PPE compliance & machinery proximity!", TEAL)
     _bullets(s2, 0.60, 4.20, 12.1, 2.65, [
         ("Real-World Surveillance Mission", "Verify worker PPE compliance (Hardhat, Safety Vest, Violations), flag unauthorized Exclusion Zone intrusions, and alert when workers operate dangerously close to heavy machinery."),
         ("Headline Breakthrough", f"5-regime industrial mean mAP leaps from {mean_en:.2f}% -> {mean_fast:.2f}% (Fast CCTV, {m2_fast['clean']['fps']:.1f} FPS) -> {mean_full:.2f}% (Full Audit); Violation F1 jumps {m0_en['clean']['violation_f1']:.1f}% -> {m3_full['clean']['violation_f1']:.1f}%!"),
@@ -241,10 +241,10 @@ def build_ppe_presentation_pptx(
 
     # Slide 6: System Overview — WeDetect-SafePPE
     s6 = prs.slides.add_slide(blank)
-    _header(s6, "Proposed System Architecture: WeDetect-SafePPE", "Four modular, synergistic upgrades keeping >98.8% of WeDetect foundation weights frozen", 6)
+    _header(s6, "Proposed System Architecture: WeDetect-SafePPE", "Four modular, synergistic upgrades keeping 97.36% of WeDetect foundation weights frozen", 6)
     _card(s6, 0.55, 1.35, 5.95, 2.55, "1. CL-Bridge (Language Tower, 0 ms)",
           "Orthogonal Procrustes (R^T R = I) + Offline EN->ZH Semantic Bridge (`opus-mt-en-zh`) aligns industrial English prompts and unseen machinery queries onto WeDetect's visual anchor space.", NAVY)
-    _card(s6, 6.80, 1.35, 5.95, 2.55, "2. Frozen-Backbone PPE-Adapter (<1.2% Params)",
+    _card(s6, 6.80, 1.35, 5.95, 2.55, "2. Frozen-Backbone PPE-Adapter (2.64% Params)",
           f"GroupNorm-SE FPN Vis-Adapters + 768-D Embedding Adapters + Learnable PPE Prototypes + DFL Reg Residuals trained with TAL + CIoU + Clean-Teacher OVD Distillation ({hist['n_trainable_params']:,} params!).", TEAL)
     _card(s6, 0.55, 4.20, 5.95, 2.55, "3. 3-Branch Physics Restorer + Scale-Gated SA-WBF",
           "Zero-clean-distortion Low-Light, Gentle DCP Dehazing, and Immerkaer Noise Guards + batched 2×2 tiled small-PPE fusion (Fast CCTV vs. Full Audit Pareto modes).", AMBER)
@@ -361,10 +361,10 @@ def build_ppe_presentation_pptx(
 
     # Slide 13: Qualitative Before/After Surveillance HUD (PPE & Stress Regimes)
     s13 = prs.slides.add_slide(blank)
-    _header(s13, "Qualitative Before vs. After: Surveillance HUD on Factory Stressors", "Baseline WeDetect (Left) vs. WeDetect-SafePPE (Right) across Clean, Night-Shift & Dust/Fog", 13)
-    _pic(s13, figures_dir / "ppe_hud_clean.png", 0.45, 1.20, 6.1, 2.75)
-    _pic(s13, figures_dir / "ppe_hud_low_light.png", 6.75, 1.20, 6.1, 2.75)
-    _pic(s13, figures_dir / "ppe_hud_fog_blur.png", 0.45, 4.10, 6.1, 2.75)
+    _header(s13, "Qualitative Before vs. After: Surveillance HUD on Factory Stressors", "Baseline WeDetect (Left) vs. WeDetect-SafePPE (Right) across Night-Shift, Occlusion, Clean & Machinery", 13)
+    _pic(s13, figures_dir / "ppe_hud_low_light.png", 0.45, 1.20, 6.1, 2.75)
+    _pic(s13, figures_dir / "ppe_hud_occlusion_noise.png", 6.75, 1.20, 6.1, 2.75)
+    _pic(s13, figures_dir / "ppe_hud_clean.png", 0.45, 4.10, 6.1, 2.75)
     _pic(s13, figures_dir / "ppe_hud_machinery_hazard.png", 6.75, 4.10, 6.1, 2.75)
 
     # Slide 14: Live Demo & Extra Base-Paper Deliverable

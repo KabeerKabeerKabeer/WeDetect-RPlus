@@ -146,8 +146,8 @@ def _plot_ppe_per_class_and_machinery(comp: Dict, out_path: Path) -> None:
     axes[0].set_xticklabels(PPE_CLASSES)
     axes[0].set_ylabel("Per-Class AP@50 (%)")
     axes[0].set_title("(a) PPE Compliance & Violation Detection (AP@50)")
-    axes[0].set_ylim(0, 105)
-    axes[0].legend(frameon=False, fontsize=8.5, loc="upper left")
+    axes[0].set_ylim(0, 118)
+    axes[0].legend(frameon=False, fontsize=8.3, loc="upper right", ncol=1)
     axes[0].grid(axis="y", linestyle=":", alpha=0.5)
 
     # Right: Industrial Safety KPI (Violation F1) + Cross-Domain Zero-Shot Heavy Machinery Retention
@@ -199,8 +199,8 @@ def _plot_ppe_training_and_pareto(comp: Dict, hist: Dict, out_path: Path) -> Non
     # Right: Accuracy vs. Latency Pareto Frontier (RF-DETR inspired)
     rkeys = [k for k, _ in PPE_REGIMES]
     pts = [
-        ("M0: Baseline (EN)", "m0_baseline_en", "#D9534F", "o", (10, -6)),
-        ("M1: + CL-Bridge", "m1_cl_bridge", "#F0AD4E", "s", (10, 6)),
+        ("M0: Baseline (EN)", "m0_baseline_en", "#D9534F", "o", (12, 8)),
+        ("M1: + CL-Bridge", "m1_cl_bridge", "#F0AD4E", "s", (12, -22)),
         ("M2: SafePPE Fast (CCTV)", "m2_safeppe_fast", "#337AB7", "D", (10, -20)),
         ("M3: SafePPE Full (SA-WBF)", "m3_safeppe_full", "#2A9D8F", "*", (-95, -24)),
     ]
@@ -229,9 +229,9 @@ def _plot_ppe_training_and_pareto(comp: Dict, hist: Dict, out_path: Path) -> Non
 
 def _compose_ppe_hud_grid(figures_dir: Path) -> None:
     candidates = [
-        figures_dir / "ppe_hud_clean.png",
         figures_dir / "ppe_hud_low_light.png",
-        figures_dir / "ppe_hud_fog_blur.png",
+        figures_dir / "ppe_hud_occlusion_noise.png",
+        figures_dir / "ppe_hud_clean.png",
         figures_dir / "ppe_hud_machinery_hazard.png",
     ]
     existing = [p for p in candidates if p.exists()]

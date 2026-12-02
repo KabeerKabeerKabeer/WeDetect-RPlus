@@ -162,7 +162,7 @@ def build_ppe_report_pdf(
         f"We establish <b>WeDetect</b> (Fu et al., CVPR 2026)—a real-time non-fusion open-vocabulary retrieval detector—as our reproducible baseline and systematically evaluate it on the RF100 Construction Safety PPE dataset ({ds_stats['train_images']} train / {ds_stats['eval_images']} held-out eval images across `helmet`, `no-helmet`, `no-vest`, `person`, `vest`) and a disjoint cross-domain Heavy Machinery benchmark ({mach_stats['num_images']} images). "
         f"Our baseline audit exposes five acute industrial failure modes: (1) logical negation blindness on missing-PPE violations (`no-helmet` {m0_en['clean']['per_class_AP'].get('no-helmet',0):.1f}% AP, `no-vest` {m0_en['clean']['per_class_AP'].get('no-vest',0):.1f}% AP); "
         f"(2) cross-lingual industrial prompt drift; (3) tiny overhead PPE scale collapse; (4) harsh factory lighting, dust/haze, and CCTV compression degradation; and (5) absence of relational worker–hazard reasoning. "
-        f"Integrating insights from <b>WeDetect (CVPR 2026)</b>, <b>RF-DETR (ICLR 2026)</b>, and <b>SL-HOI (CVPR 2026)</b>, we introduce <b>WeDetect-SafePPE</b>: a frozen-foundation architecture combining our Cross-Lingual Procrustes+Bridge (`CL-Bridge`), parameter-efficient PPE adapters (`PPE-Adapter`, &lt;1.2% trainable params) regularized via clean-teacher OVD distillation (enabling unified single-pass PPE + zero-shot heavy machinery retrieval), a 3-Branch Physics Restorer + Scale-Gated `SA-WBF`, and a <b>Safe-HOI</b> spatial interaction engine for exclusion zone intrusion and machinery proximity alerts. "
+        f"Integrating insights from <b>WeDetect (CVPR 2026)</b>, <b>RF-DETR (ICLR 2026)</b>, and <b>SL-HOI (CVPR 2026)</b>, we introduce <b>WeDetect-SafePPE</b>: a frozen-foundation architecture combining our Cross-Lingual Procrustes+Bridge (`CL-Bridge`), parameter-efficient PPE adapters (`PPE-Adapter`, 2.64% trainable params) regularized via clean-teacher OVD distillation (enabling unified single-pass PPE + zero-shot heavy machinery retrieval), a 3-Branch Physics Restorer + Scale-Gated `SA-WBF`, and a <b>Safe-HOI</b> spatial interaction engine for exclusion zone intrusion and machinery proximity alerts. "
         f"WeDetect-SafePPE elevates 5-regime industrial mean mAP from <b>{mean_en:.2f}%</b> (Baseline EN) to <b>{mean_fast:.2f}%</b> in Fast CCTV Mode ({m2_fast['clean']['fps']:.1f} FPS) and <b>{mean_full:.2f}%</b> in Full Audit Mode—delivering <b>{d_clean:+.2f} AP</b> on Clean CCTV, <b>{d_small:+.2f} AP</b> on Small/Distant PPE, <b>{d_low:+.2f} AP</b> on Night-Shift Low-Light, <b>{d_fog:+.2f} AP</b> on Industrial Dust/Fog, <b>{d_occ:+.2f} AP</b> on Occlusion/Noise, and lifting PPE Violation Detection F1 from <b>{m0_en['clean']['violation_f1']:.1f}%</b> to <b>{m3_full['clean']['violation_f1']:.1f}%</b> ({d_viol_f1:+.1f}%) while preserving zero-shot Heavy Machinery AP@50 at <b>{mach['safeppe_ovd']['AP50']:.1f}%</b>.",
         s_body,
     ))
@@ -190,18 +190,18 @@ def build_ppe_report_pdf(
         s_bul,
     ))
     story.append(Paragraph(
-        "&bull; <b>Streamlined Open-Vocabulary Human-Object Interaction Detection — SL-HOI (Sun et al., CVPR 2026):</b> Eliminates the representation gap in decoupled HOI detectors by freezing a unified text-aligned foundation model and training lightweight task parameters. Directly inspires BOTH our frozen-foundation parameter-efficient `PPE-Adapter` (&lt;1.2% params) and our <b>Safe-HOI</b> spatial interaction module linking `(worker, PPE)` and `(worker, heavy_machinery)` pairs.",
+        "&bull; <b>Streamlined Open-Vocabulary Human-Object Interaction Detection — SL-HOI (Sun et al., CVPR 2026):</b> Eliminates the representation gap in decoupled HOI detectors by freezing a unified text-aligned foundation model and training lightweight task parameters. Directly inspires BOTH our frozen-foundation parameter-efficient `PPE-Adapter` (2.64% params) and our <b>Safe-HOI</b> spatial interaction module linking `(worker, PPE)` and `(worker, heavy_machinery)` pairs.",
         s_bul,
     ))
     story.append(Paragraph(
-        "&bull; <b>Industrial PPE &amp; Restoration Foundations:</b> Contrastive VLMs (CLIP [6], YOLO-World [4]) struggle with compositional negation (`no-helmet`); Weighted Box Fusion (Solovyev et al. [10]) merges multi-scale detections cleanly; and Dark Channel Prior dehazing (He et al. [11]) recovers contrast under industrial dust/steam haze.",
+        "&bull; <b>Industrial PPE &amp; Restoration Foundations:</b> Contrastive VLMs (CLIP [6], YOLO-World [4]) struggle with compositional negation (`no-helmet`); Weighted Box Fusion (Solovyev et al. [9]) merges multi-scale detections cleanly; and Dark Channel Prior dehazing (He et al. [10]) recovers contrast under industrial dust/steam haze.",
         s_bul,
     ))
 
     # Section 3: Baseline Architecture
     story.append(Paragraph("3. Baseline Methodology &amp; System Architecture", s_h1))
     story.append(Paragraph(
-        "Our reproducible baseline (`src/baseline/wedetect_model.py`) implements the exact official `WeDetect-Base` (`wedetect_base.pth`) dual-tower pipeline in standalone PyTorch: `640x640` letterbox preprocessing -&gt; <b>ConvNeXt-Base</b> backbone -&gt; <b>CSPRepBiFPAN</b> neck (P3/P4/P5 strides `[8, 16, 32]`) -&gt; <b>YOLOWorldHead</b> outputting 768-D region embeddings normalized via `BNContrastiveHead` and scored against L2-normalized <b>XLM-RoBERTa-Base</b> text embeddings via dot product + sigmoid + DFL `distance2bbox` + `batched_nms`. For zero-shot PPE evaluation, we query both English (`helmet, no-helmet, no-vest, person, vest`) and native Chinese (`安全帽, ...`) prompts.",
+        "Our reproducible baseline (`src/baseline/wedetect_model.py`) implements the exact official `WeDetect-Base` (`wedetect_base.pth`) dual-tower pipeline in standalone PyTorch: `640x640` letterbox preprocessing -&gt; <b>ConvNeXt-Base</b> backbone -&gt; <b>CSPRepBiFPAN</b> neck (P3/P4/P5 strides `[8, 16, 32]`) -&gt; <b>YOLOWorldHead</b> outputting 768-D region embeddings normalized via `BNContrastiveHead` and scored against L2-normalized <b>XLM-RoBERTa-Base</b> text embeddings via dot product + sigmoid + DFL `distance2bbox` + `batched_nms`. For zero-shot PPE evaluation, we query both English (`helmet, no-helmet, no-vest, person, vest`) and native Chinese (`anquanmao, fanguang-beixin, ...`) prompts.",
         s_body,
     ))
 
@@ -296,7 +296,7 @@ def build_ppe_report_pdf(
     # Section 7: Implementation Details
     story.append(Paragraph("7. Implementation Details", s_h1))
     story.append(Paragraph(
-        "Executed end-to-end on Google Colab Tesla T4 GPU with FP16 AMP (`torch.amp.autocast`), AdamW (lr=1.5e-3, cosine schedule, 14 epochs, batch size 8, ~4 minutes total training), deterministic seeding (`seed=42`), and exact `pycocotools.COCOeval`. The trained adapter weights (`checkpoints/ppe_adapter.pth`) occupy only ~5 MB and are versioned directly in GitHub alongside the interactive Gradio surveillance app (`src/demo/ppe_safety_app.py`).",
+        "Executed end-to-end on Google Colab Tesla T4 GPU with FP16 AMP (`torch.amp.autocast`), AdamW (lr=1.5e-3, cosine schedule, 14 epochs, batch size 8, ~4 minutes total training), deterministic seeding (`seed=42`), and exact `pycocotools.COCOeval`. The trained adapter weights (`checkpoints/ppe_adapter.pth`) occupy only 11.3 MB and are versioned directly in GitHub alongside the interactive Gradio surveillance app (`src/demo/ppe_safety_app.py`).",
         s_body,
     ))
 
@@ -336,12 +336,12 @@ def build_ppe_report_pdf(
         story.append(PageBreak())
         story.append(Paragraph("Qualitative Before vs. After Industrial Surveillance HUD Comparisons", s_h2))
         story.append(_fit_image(fig5, 6.6 * inch, 7.65 * inch))
-        story.append(Paragraph("Figure 5: Live Surveillance HUD comparison (Left: Baseline WeDetect; Right: WeDetect-SafePPE) across Clean Factory CCTV, Night-Shift Low-Light, Industrial Dust/Fog+Blur, and Cross-Domain Worker-Machinery Proximity & Exclusion Zone Alerts.", s_cap))
+        story.append(Paragraph("Figure 5: Live Surveillance HUD comparison (Left: Baseline WeDetect; Right: WeDetect-SafePPE) across Night-Shift Low-Light (7 workers + 8 helmets + 8 NO-VEST alerts + Exclusion Zone Intrusion), Scaffolding Occlusion+Noise (compliant W1:OK vs. 5 NO-VEST alerts), Clean CCTV (NO-HARDHAT recovery), and Cross-Domain Zero-Shot Heavy Machinery.", s_cap))
 
     # Section 9 & 10
     story.append(Paragraph("9. Discussion, Trade-offs &amp; Remaining Limitations", s_h1))
     story.append(Paragraph(
-        f"&bull; <b>Real-Time CCTV vs. High-Recall Audit Trade-off:</b> SafePPE Fast (M2) delivers <b>+{mean_fast - mean_en:.2f} mean AP</b> at real-time single-pass throughput ({m2_fast['clean']['fps']:.1f} FPS on T4), ideal for 24/7 multi-camera streaming; SafePPE Full (M3) adds batched 2x2 SA-WBF ({m3_full['clean']['fps']:.1f} FPS) to maximize tiny distant hardhat recall on wide-angle cameras.",
+        f"&bull; <b>Real-Time CCTV vs. High-Recall Audit Trade-off:</b> SafePPE Fast (M2) delivers <b>+{mean_fast - mean_en:.2f} mean AP</b> at real-time single-pass throughput ({m2_fast['clean']['fps']:.1f} FPS on T4), ideal for 24/7 multi-camera streaming; SafePPE Full (M3) adds batched 2x2 SA-WBF ({m3_full['clean']['fps']:.1f} FPS) to maximize PPE Violation F1 ({m3_full['clean']['violation_f1']:.1f}% vs. {m2_fast['clean']['violation_f1']:.1f}%) and triple Low-Light small-PPE precision (`AP_s`: {m2_fast['low_light']['AP_s']:.2f}% -&gt; {m3_full['low_light']['AP_s']:.2f}%).",
         s_bul,
     ))
     story.append(Paragraph(
@@ -351,7 +351,7 @@ def build_ppe_report_pdf(
 
     story.append(Paragraph("10. Conclusion &amp; Future Work", s_h1))
     story.append(Paragraph(
-        "We delivered an end-to-end industrial Factory Safety Monitoring system (`WeDetect-SafePPE`) unifying WeDetect (CVPR 2026), RF-DETR (ICLR 2026), and SL-HOI (CVPR 2026). By pairing frozen-backbone PPE domain adapters (&lt;1.2% params) with clean-teacher OVD distillation, a 3-Branch Physics Restorer, Scale-Gated SA-WBF, and Safe-HOI spatial hazard reasoning, our system dramatically outperforms zero-shot WeDetect across every PPE class and factory stress regime while preserving open-vocabulary heavy machinery detection. Future work will incorporate monocular depth calibration for true 3D worker-machinery clearance, temporal multi-frame tracking (ByteTrack) to eliminate transient false alarms, and TensorRT INT8 export for edge Jetson deployment.",
+        "We delivered an end-to-end industrial Factory Safety Monitoring system (`WeDetect-SafePPE`) unifying WeDetect (CVPR 2026), RF-DETR (ICLR 2026), and SL-HOI (CVPR 2026). By pairing frozen-backbone PPE domain adapters (2.64% trainable params) with clean-teacher OVD distillation, a 3-Branch Physics Restorer, Scale-Gated SA-WBF, and Safe-HOI spatial hazard reasoning, our system dramatically outperforms zero-shot WeDetect across every PPE class and factory stress regime while preserving 99.3% zero-shot heavy machinery detection. Future work will incorporate monocular depth calibration for true 3D worker-machinery clearance, temporal multi-frame tracking (ByteTrack) to eliminate transient false alarms, and TensorRT INT8 export for edge Jetson deployment.",
         s_body,
     ))
 

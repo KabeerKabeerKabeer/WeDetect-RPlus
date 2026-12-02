@@ -1,54 +1,71 @@
-# WeDetect-R+: Overcoming Cross-Lingual, Environmental & Scale Bottlenecks in Retrieval-Based Open-Vocabulary Object Detection
+# WeDetect-SafePPE: Real-Time Open-Vocabulary Factory Safety Monitoring, PPE Compliance & Spatial Hazard Detection
 
 **FAST-NUCES — Department of AI & DS | Computer Vision (Fall 2026) | Group G-09**
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/KabeerKabeerKabeer/WeDetect-RPlus/blob/main/notebooks/01_wedetect_rplus_colab.ipynb)
-
-## Overview
-This project reproduces and systematically stress-tests **WeDetect: Fast Open-Vocabulary Object Detection as Retrieval** (Fu et al., *CVPR 2026*, `arXiv:2512.12309`)—grounded alongside **RF-DETR** (*ICLR 2026*) and **SL-HOI** (*CVPR 2026*)—and introduces **WeDetect-R+**, a modular, parameter-efficient (<0.9% extra parameters) upgrade resolving four empirically verified baseline failure modes:
-
-1. **Cross-Lingual Prompt Collapse (`CL-Adapter`)**: Fuses an **Exact Orthogonal Procrustes rotation** (`R^T R = I`, fitted on 1,143 strictly leak-free LVIS+COCO bilingual pairs with 71 overlapping terms excluded) with a strictly zero-shot open-vocabulary neural semantic bridge (`Helsinki-NLP/opus-mt-en-zh`). Raises held-out LVIS Top-1 retrieval accuracy from **70.2% → 81.3%** and lifts Unseen-20 EN↔ZH alignment from **0.9319 → 0.9638** with **0.00 ms per-image latency overhead**.
-2. **Photometric & Environmental Robustness (`3-Branch Physics Restorer` + Semantic-Branch `Vis-Adapter`)**: Combines zero-clean-distortion physics guards (Denoise-First Retinex Low-Light Guard, Gentle Dark Channel Prior Dehazing, Immerkaer Noise Guard) with GroupNorm+SE FPN adapters (356K params, 0.33% of WeDetect-Base) applied strictly to `cls_preds` (zero bounding-box jitter) and trained via class-agnostic clean-teacher 768-D self-distillation.
-3. **Small-Object Scale Collapse & Non-Fusion Collisions (`Scale-Gated SA-WBF`)**: Batched `2×2` overlapping FP16 tiled retrieval that preserves 100% of global medium/large boxes while injecting small objects (`area < 5.5%`), paired with cone-calibrated semantic conflict suppression.
+[![Open PPE Pipeline in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/KabeerKabeerKabeer/WeDetect-RPlus/blob/main/notebooks/02_factory_safety_ppe_colab.ipynb)
+&nbsp;
+[![Open Extra Base-Paper Pipeline in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/KabeerKabeerKabeer/WeDetect-RPlus/blob/main/notebooks/01_wedetect_rplus_colab.ipynb)
 
 ---
 
-## Verified Quantitative Results (Colab Tesla T4 GPU, Exact `pycocotools.COCOeval`)
+## Project Mission — Factory Safety Monitoring
+Intelligent industrial video surveillance verifying **Personal Protective Equipment (PPE) compliance** (`helmet`, `no-helmet`, `vest`, `no-vest`, `person`) in real time while detecting hazardous events including **unauthorized personnel in exclusion zones** and **heavy machinery operating dangerously close to workers** (`excavator`, `dump truck`, `wheel loader`, `truck`, `forklift`, `crane`).
 
-| Model / Ablation Variant | Clean (EN) | Unseen-20 Zero-Shot | Small & Crowd | Low-Light / Night | Fog + Blur | Occl. + Noise | **Mean (6 Regimes)** | Clean FPS |
+Our architecture unifies our three assigned 2026 research papers:
+1. **WeDetect (Fu et al., CVPR 2026) — Core Baseline**: Fast non-fusion dual-tower retrieval detector (`ConvNeXt-Base` + `CSPRepBiFPAN` + `XLM-RoBERTa-Base`).
+2. **SL-HOI (Sun et al., CVPR 2026) — Frozen-Foundation Adaptation & Safe-HOI**: Inspires our parameter-efficient `PPE-Adapter` (**2.64% trainable parameters, 97.36% frozen**) with Clean-Teacher OVD Distillation (preserving **99.3%** zero-shot heavy machinery detection!) + our **Safe-HOI** spatial interaction engine for worker PPE compliance, polygonal exclusion zones, and machinery proximity hazards.
+3. **RF-DETR (Robinson et al., ICLR 2026) — Pareto CCTV Modes**: Motivates our **RF100 Construction Safety** benchmark + dual **Fast CCTV (10.4 FPS)** vs. **Full SA-WBF Audit** accuracy-latency Pareto operating points.
+
+---
+
+## Verified Factory Safety Results (Google Colab Tesla T4 GPU, Exact `pycocotools.COCOeval`)
+
+### 1. Five-Regime Industrial CCTV Ablation (RF100 Construction Safety PPE)
+
+| Model / Ablation Variant | Clean CCTV | Small / Distant | Night Low-Light | Dust / Fog+Blur | Occl. + Noise | **Mean (5 Reg.)** | **PPE Viol. F1** | Clean FPS |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| *Ref: Baseline WeDetect (Native ZH)* | *53.41* | *58.73* | *38.07* | *42.86* | *35.53* | *35.00* | *43.93* | *15.0* |
-| **M0: Baseline WeDetect (EN)** | 44.30 | 52.54 | 31.43 | 35.34 | 29.95 | 29.25 | **37.13** | 15.0 |
-| **M1: + CL-Adapter** | 47.71 | 55.75 | 34.50 | 38.30 | 31.92 | **31.26** | **39.91** | **15.6** |
-| **M2: + Vis-Adapter (WeDetect-R+ Fast)** | 47.46 | 55.06 | 33.96 | 38.99 | **32.47** | 30.62 | **39.76** | 10.9 |
-| **M3: + SA-WBF (WeDetect-R+ Full)** | **48.66** | **56.08** | **37.26** | **39.45** | 31.93 | 30.59 | **40.66** | 3.0 |
-| **Gain (WeDetect-R+ Full vs. Baseline EN)** | **+4.36** | **+3.54** | **+5.83** *(+5.76 AP_s)* | **+4.11** | **+1.98** *(+2.52 Fast)* | **+1.34** *(+2.01 M1)* | **+3.53 AP** | Pareto |
+| *Ref: Zero-Shot WeDetect (Native ZH)* | *27.15* | *26.13* | *27.46* | *26.96* | *22.15* | *25.97* | *1.2%* | *15.1* |
+| **M0: Zero-Shot WeDetect (EN)** | 27.71 | 26.79 | 26.36 | 26.15 | 21.90 | **25.78** | **0.0%** | 15.5 |
+| **M1: + CL-Bridge (Zero-Shot)** | 26.78 | 25.26 | 25.69 | 25.25 | 20.57 | **24.71** | 0.0% | 14.7 |
+| **M2: WeDetect-SafePPE Fast (CCTV)** | **40.10** *(79.3 AP50)* | **38.47** *(80.0 AP50)* | **37.71** | **38.50** | **31.90** | **37.34** | 68.0% | **10.4** |
+| **M3: WeDetect-SafePPE Full (+SA-WBF)** | 39.84 *(79.1 AP50)* | 38.24 *(79.8 AP50)* | **37.71** *(12.1 AP_s)* | 38.35 | 31.32 | **37.09** | **70.3%** | 2.8 |
+| **Gain (WeDetect-SafePPE vs. Baseline EN)** | **+12.39 AP** *(+27.5 AP50)* | **+11.68 AP** *(+27.4 AP50)* | **+11.35 AP** *(3.1× AP_s)* | **+12.35 AP** *(+24.9 AP50)* | **+10.00 AP** *(+23.6 AP50)* | **+11.56 AP** | **+70.3%** | Pareto |
 
-### Visual Comparisons (Baseline WeDetect vs. WeDetect-R+)
+### 2. Per-Class PPE Compliance & Cross-Domain Zero-Shot Heavy Machinery Retention
 
-![Systematic Ablation Comparison](figures/fig2_ablation_comparison.png)
+| Metric (Clean AP@50 %) | `helmet` | `no-helmet` *(Violation!)* | `no-vest` *(Violation!)* | `person` | `vest` | **Unseen Heavy Machinery (`keremberke`)** |
+|---|---:|---:|---:|---:|---:|---:|
+| **Baseline Zero-Shot WeDetect (EN)** | 92.68 | **0.10** | **0.19** | 83.10 | 82.61 | 52.14 *(45.37 AP)* |
+| **WeDetect-SafePPE (Ours)** | **94.00** | **51.99** *(+51.9!)* | **74.55** *(+74.4!)* | **89.19** | **87.95** | **51.30** *(45.03 AP — 99.3% retained!)* |
 
-![Before vs. After Failure-Case Visual Grid](figures/fig6_qualitative_before_after_grid.png)
+![Factory Safety PPE Ablation](figures/ppe_fig2_ablation_regimes.png)
 
----
+![Per-Class PPE & Zero-Shot Heavy Machinery Retention](figures/ppe_fig3_per_class_and_machinery.png)
 
-## Deliverables Included in Repository
-- **Codebase (Baseline vs. Improved clearly separated)**: `src/baseline/`, `src/improved/`, `src/data/`, `src/evaluation/`, `src/demo/`
-- **Trained Adapter Checkpoints**: `checkpoints/cl_adapter.pth` (2.37 MB), `checkpoints/vis_adapter.pth` (1.44 MB)
-- **Dataset & Stress-Test Documentation + Manifest**: [docs/DATASET.md](docs/DATASET.md), [data/splits/splits_manifest.json](data/splits/splits_manifest.json)
-- **Raw Verified Metrics & Training Logs**: `results/ablation_and_comparison.json`, `results/training_histories.json`, `results/qualitative_manifest.json`
-- **Publication Figures (300 DPI)**: `figures/fig1`–`fig6` & individual before/after comparisons
-- **Final Research Report (PDF)**: [report/WeDetect_RPlus_Final_Report.pdf](report/WeDetect_RPlus_Final_Report.pdf)
-- **Final Presentation (14 Slides, PPTX)**: [presentation/WeDetect_RPlus_Presentation.pptx](presentation/WeDetect_RPlus_Presentation.pptx)
-- **Colab End-to-End Pipeline & Live Gradio Demo**: [notebooks/01_wedetect_rplus_colab.ipynb](notebooks/01_wedetect_rplus_colab.ipynb) & [src/demo/app.py](src/demo/app.py)
+![Industrial Surveillance HUD Before vs After](figures/ppe_fig5_surveillance_hud_grid.png)
 
 ---
 
-## Quick Start (Google Colab GPU)
-1. Click the **Open in Colab** badge above (or open `notebooks/01_wedetect_rplus_colab.ipynb`).
-2. Select **Runtime → Change runtime type → T4 GPU** and run Cells 1–5 to reproduce all results end-to-end.
-3. Run Cell 6 to launch the **Interactive Gradio Side-by-Side Live Demo** (`share=True`) for before/after demonstration on custom open-vocabulary English prompts and stress-test conditions!
+## Complete Submission Deliverables
+
+### Primary Topic Deliverables — Factory Safety Monitoring (PPE & Hazard Detection)
+- **Final Project Report (PDF):** [`report/Factory_Safety_PPE_Final_Report.pdf`](report/Factory_Safety_PPE_Final_Report.pdf)
+- **Final Presentation (15 Slides, PPTX):** [`presentation/Factory_Safety_PPE_Presentation.pptx`](presentation/Factory_Safety_PPE_Presentation.pptx)
+- **Dataset & Stress-Test Documentation:** [`docs/DATASET_PPE.md`](docs/DATASET_PPE.md)
+- **Trained Adapter Checkpoints:** [`checkpoints/ppe_adapter.pth`](checkpoints/ppe_adapter.pth) (11.3 MB) + [`checkpoints/cl_adapter.pth`](checkpoints/cl_adapter.pth) (2.4 MB)
+- **Verified Metrics & 300-DPI Figures:** [`results/ppe_ablation_results.json`](results/ppe_ablation_results.json), [`results/ppe_training_history.json`](results/ppe_training_history.json), `figures/ppe_*.png`
+- **Colab End-to-End Pipeline & Live Surveillance Gradio Demo:** [`notebooks/02_factory_safety_ppe_colab.ipynb`](notebooks/02_factory_safety_ppe_colab.ipynb) & [`src/demo/ppe_safety_app.py`](src/demo/ppe_safety_app.py)
+
+### Extra Deliverable — Base Paper Reimplementation & Improvement on MS COCO (`WeDetect-R+`)
+Archived completely inside [`deliverables/extra_base_paper_reimplementation/`](deliverables/extra_base_paper_reimplementation/README_BASE_PAPER.md):
+- **Base-Paper Report (8-Page PDF):** [`deliverables/extra_base_paper_reimplementation/WeDetect_RPlus_BasePaper_Report.pdf`](deliverables/extra_base_paper_reimplementation/WeDetect_RPlus_BasePaper_Report.pdf)
+- **Base-Paper Presentation (14-Slide PPTX):** [`deliverables/extra_base_paper_reimplementation/WeDetect_RPlus_BasePaper_Presentation.pptx`](deliverables/extra_base_paper_reimplementation/WeDetect_RPlus_BasePaper_Presentation.pptx)
+- **Verified COCO StressBench Gains (6 Regimes + 20 Strict Zero-Shot Unseen Classes):** `37.13% → 40.66%` Mean AP (`+4.36` Clean EN, `+3.54` Unseen-20 Zero-Shot, `+5.83` Small/Crowd, `+4.11` Low-Light)
+- **Colab Notebook:** [`notebooks/01_wedetect_rplus_colab.ipynb`](notebooks/01_wedetect_rplus_colab.ipynb)
+
+---
 
 ## Citation & Attribution
-- **Baseline Model**: Adapted from [WeChatCV/WeDetect](https://github.com/WeChatCV/WeDetect) (GPL-v3) — Fu et al., *"WeDetect: Fast Open-Vocabulary Object Detection as Retrieval"*, CVPR 2026 (`arXiv:2512.12309`).
-- **Related Papers**: Robinson et al., *"RF-DETR: Neural Architecture Search for Real-Time Detection Transformers"*, ICLR 2026; Sun et al., *"Streamlined Open-Vocabulary Human-Object Interaction Detection (SL-HOI)"*, CVPR 2026.
+- **Primary Paper:** Fu et al., *"WeDetect: Fast Open-Vocabulary Object Detection as Retrieval"*, CVPR 2026 (`WeChatCV/WeDetect`, GPL-v3).
+- **Related Papers:** Robinson et al., *"RF-DETR: Neural Architecture Search for Real-Time Detection Transformers"*, ICLR 2026; Sun et al., *"Streamlined Open-Vocabulary Human-Object Interaction Detection (SL-HOI)"*, CVPR 2026.
+- **Datasets:** Roboflow 100 Construction Safety (`Francesco/construction-safety-gsnvb`, CC BY 4.0) & `keremberke/construction-safety-object-detection` (CC BY 4.0).

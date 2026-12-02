@@ -1,0 +1,889 @@
+{
+  "m0_baseline_zh": {
+    "clean": {
+      "AP": 27.15,
+      "AP50": 51.08,
+      "AP75": 25.82,
+      "AP_s": 5.07,
+      "AP_m": 19.14,
+      "AP_l": 31.24,
+      "AR100": 44.88,
+      "per_class_AP": {
+        "helmet": 46.61,
+        "no-helmet": 0.23,
+        "no-vest": 0.64,
+        "person": 45.67,
+        "vest": 42.59
+      },
+      "per_class_AP50": {
+        "helmet": 91.36,
+        "no-helmet": 0.72,
+        "no-vest": 1.79,
+        "person": 80.63,
+        "vest": 80.92
+      },
+      "ms_per_img": 66.14,
+      "fps": 15.12,
+      "num_images": 209,
+      "num_dets": 9940,
+      "violation_precision": 1.27,
+      "violation_recall": 1.08,
+      "violation_f1": 1.17,
+      "tp": 2,
+      "fp": 155,
+      "fn": 183
+    },
+    "small_site": {
+      "AP": 26.13,
+      "AP50": 51.91,
+      "AP75": 23.04,
+      "AP_s": 5.63,
+      "AP_m": 20.58,
+      "AP_l": 30.48,
+      "AR100": 42.48,
+      "per_class_AP": {
+        "helmet": 42.59,
+        "no-helmet": 0.34,
+        "no-vest": 0.46,
+        "person": 45.47,
+        "vest": 41.8
+      },
+      "per_class_AP50": {
+        "helmet": 90.0,
+        "no-helmet": 1.08,
+        "no-vest": 1.39,
+        "person": 82.44,
+        "vest": 84.64
+      },
+      "ms_per_img": 63.74,
+      "fps": 15.69,
+      "num_images": 100,
+      "num_dets": 6855,
+      "violation_precision": 1.56,
+      "violation_recall": 0.7,
+      "violation_f1": 0.97,
+      "tp": 1,
+      "fp": 63,
+      "fn": 141
+    },
+    "low_light": {
+      "AP": 27.46,
+      "AP50": 52.52,
+      "AP75": 26.04,
+      "AP_s": 4.2,
+      "AP_m": 17.97,
+      "AP_l": 32.14,
+      "AR100": 48.77,
+      "per_class_AP": {
+        "helmet": 41.79,
+        "no-helmet": 0.3,
+        "no-vest": 1.6,
+        "person": 52.81,
+        "vest": 40.78
+      },
+      "per_class_AP50": {
+        "helmet": 87.04,
+        "no-helmet": 0.93,
+        "no-vest": 4.42,
+        "person": 90.68,
+        "vest": 79.54
+      },
+      "ms_per_img": 147.19,
+      "fps": 6.79,
+      "num_images": 209,
+      "num_dets": 14230,
+      "violation_precision": 1.08,
+      "violation_recall": 2.16,
+      "violation_f1": 1.44,
+      "tp": 4,
+      "fp": 367,
+      "fn": 181
+    },
+    "fog_blur": {
+      "AP": 26.96,
+      "AP50": 52.5,
+      "AP75": 23.9,
+      "AP_s": 3.72,
+      "AP_m": 18.12,
+      "AP_l": 31.29,
+      "AR100": 48.54,
+      "per_class_AP": {
+        "helmet": 44.46,
+        "no-helmet": 0.44,
+        "no-vest": 1.49,
+        "person": 49.89,
+        "vest": 38.5
+      },
+      "per_class_AP50": {
+        "helmet": 89.56,
+        "no-helmet": 1.57,
+        "no-vest": 4.4,
+        "person": 87.89,
+        "vest": 79.06
+      },
+      "ms_per_img": 74.87,
+      "fps": 13.36,
+      "num_images": 209,
+      "num_dets": 11374,
+      "violation_precision": 0.56,
+      "violation_recall": 0.54,
+      "violation_f1": 0.55,
+      "tp": 1,
+      "fp": 179,
+      "fn": 184
+    },
+    "occlusion_noise": {
+      "AP": 22.15,
+      "AP50": 45.25,
+      "AP75": 17.98,
+      "AP_s": 3.7,
+      "AP_m": 12.97,
+      "AP_l": 25.79,
+      "AR100": 39.91,
+      "per_class_AP": {
+        "helmet": 32.85,
+        "no-helmet": 0.15,
+        "no-vest": 0.89,
+        "person": 47.42,
+        "vest": 29.44
+      },
+      "per_class_AP50": {
+        "helmet": 69.85,
+        "no-helmet": 0.54,
+        "no-vest": 3.33,
+        "person": 87.24,
+        "vest": 65.27
+      },
+      "ms_per_img": 97.9,
+      "fps": 10.21,
+      "num_images": 209,
+      "num_dets": 11574,
+      "violation_precision": 0.49,
+      "violation_recall": 0.54,
+      "violation_f1": 0.52,
+      "tp": 1,
+      "fp": 202,
+      "fn": 184
+    }
+  },
+  "m0_baseline_en": {
+    "clean": {
+      "AP": 27.71,
+      "AP50": 51.74,
+      "AP75": 25.97,
+      "AP_s": 6.81,
+      "AP_m": 17.2,
+      "AP_l": 31.99,
+      "AR100": 38.4,
+      "per_class_AP": {
+        "helmet": 45.96,
+        "no-helmet": 0.03,
+        "no-vest": 0.08,
+        "person": 47.6,
+        "vest": 44.87
+      },
+      "per_class_AP50": {
+        "helmet": 92.68,
+        "no-helmet": 0.1,
+        "no-vest": 0.19,
+        "person": 83.1,
+        "vest": 82.61
+      },
+      "ms_per_img": 64.36,
+      "fps": 15.54,
+      "num_images": 209,
+      "num_dets": 6201,
+      "violation_precision": 0.0,
+      "violation_recall": 0.0,
+      "violation_f1": 0.0,
+      "tp": 0,
+      "fp": 0,
+      "fn": 185
+    },
+    "small_site": {
+      "AP": 26.79,
+      "AP50": 52.58,
+      "AP75": 23.66,
+      "AP_s": 7.13,
+      "AP_m": 20.0,
+      "AP_l": 31.1,
+      "AR100": 36.27,
+      "per_class_AP": {
+        "helmet": 42.63,
+        "no-helmet": 0.06,
+        "no-vest": 0.01,
+        "person": 47.21,
+        "vest": 44.02
+      },
+      "per_class_AP50": {
+        "helmet": 91.75,
+        "no-helmet": 0.2,
+        "no-vest": 0.03,
+        "person": 84.64,
+        "vest": 86.26
+      },
+      "ms_per_img": 67.69,
+      "fps": 14.77,
+      "num_images": 100,
+      "num_dets": 3983,
+      "violation_precision": 0.0,
+      "violation_recall": 0.0,
+      "violation_f1": 0.0,
+      "tp": 0,
+      "fp": 0,
+      "fn": 142
+    },
+    "low_light": {
+      "AP": 26.36,
+      "AP50": 50.89,
+      "AP75": 24.88,
+      "AP_s": 3.91,
+      "AP_m": 15.35,
+      "AP_l": 31.34,
+      "AR100": 37.88,
+      "per_class_AP": {
+        "helmet": 38.88,
+        "no-helmet": 0.02,
+        "no-vest": 0.07,
+        "person": 49.15,
+        "vest": 43.68
+      },
+      "per_class_AP50": {
+        "helmet": 84.05,
+        "no-helmet": 0.08,
+        "no-vest": 0.15,
+        "person": 86.79,
+        "vest": 83.4
+      },
+      "ms_per_img": 145.89,
+      "fps": 6.85,
+      "num_images": 209,
+      "num_dets": 9503,
+      "violation_precision": 0.0,
+      "violation_recall": 0.0,
+      "violation_f1": 0.0,
+      "tp": 0,
+      "fp": 0,
+      "fn": 185
+    },
+    "fog_blur": {
+      "AP": 26.15,
+      "AP50": 51.75,
+      "AP75": 22.43,
+      "AP_s": 3.85,
+      "AP_m": 16.4,
+      "AP_l": 31.04,
+      "AR100": 36.85,
+      "per_class_AP": {
+        "helmet": 41.67,
+        "no-helmet": 0.03,
+        "no-vest": 0.11,
+        "person": 48.21,
+        "vest": 40.74
+      },
+      "per_class_AP50": {
+        "helmet": 88.35,
+        "no-helmet": 0.09,
+        "no-vest": 0.21,
+        "person": 86.51,
+        "vest": 83.61
+      },
+      "ms_per_img": 73.5,
+      "fps": 13.6,
+      "num_images": 209,
+      "num_dets": 6145,
+      "violation_precision": 0.0,
+      "violation_recall": 0.0,
+      "violation_f1": 0.0,
+      "tp": 0,
+      "fp": 0,
+      "fn": 185
+    },
+    "occlusion_noise": {
+      "AP": 21.9,
+      "AP50": 44.54,
+      "AP75": 18.09,
+      "AP_s": 4.5,
+      "AP_m": 11.6,
+      "AP_l": 25.32,
+      "AR100": 32.89,
+      "per_class_AP": {
+        "helmet": 31.28,
+        "no-helmet": 0.01,
+        "no-vest": 0.1,
+        "person": 46.16,
+        "vest": 31.96
+      },
+      "per_class_AP50": {
+        "helmet": 67.07,
+        "no-helmet": 0.03,
+        "no-vest": 0.3,
+        "person": 84.74,
+        "vest": 70.55
+      },
+      "ms_per_img": 97.05,
+      "fps": 10.3,
+      "num_images": 209,
+      "num_dets": 6724,
+      "violation_precision": 0.0,
+      "violation_recall": 0.0,
+      "violation_f1": 0.0,
+      "tp": 0,
+      "fp": 0,
+      "fn": 185
+    }
+  },
+  "m1_cl_bridge": {
+    "clean": {
+      "AP": 26.78,
+      "AP50": 48.98,
+      "AP75": 25.75,
+      "AP_s": 5.92,
+      "AP_m": 16.32,
+      "AP_l": 31.31,
+      "AR100": 41.77,
+      "per_class_AP": {
+        "helmet": 46.86,
+        "no-helmet": 0.22,
+        "no-vest": 0.23,
+        "person": 47.68,
+        "vest": 38.92
+      },
+      "per_class_AP50": {
+        "helmet": 91.7,
+        "no-helmet": 0.71,
+        "no-vest": 0.65,
+        "person": 80.69,
+        "vest": 71.13
+      },
+      "ms_per_img": 68.25,
+      "fps": 14.65,
+      "num_images": 209,
+      "num_dets": 6653,
+      "violation_precision": 0.0,
+      "violation_recall": 0.0,
+      "violation_f1": 0.0,
+      "tp": 0,
+      "fp": 7,
+      "fn": 185
+    },
+    "small_site": {
+      "AP": 25.26,
+      "AP50": 49.18,
+      "AP75": 22.63,
+      "AP_s": 6.64,
+      "AP_m": 18.12,
+      "AP_l": 30.05,
+      "AR100": 39.35,
+      "per_class_AP": {
+        "helmet": 43.25,
+        "no-helmet": 0.32,
+        "no-vest": 0.18,
+        "person": 44.89,
+        "vest": 37.66
+      },
+      "per_class_AP50": {
+        "helmet": 90.44,
+        "no-helmet": 1.04,
+        "no-vest": 0.55,
+        "person": 79.59,
+        "vest": 74.28
+      },
+      "ms_per_img": 68.05,
+      "fps": 14.7,
+      "num_images": 100,
+      "num_dets": 4569,
+      "violation_precision": 0.0,
+      "violation_recall": 0.0,
+      "violation_f1": 0.0,
+      "tp": 0,
+      "fp": 2,
+      "fn": 142
+    },
+    "low_light": {
+      "AP": 25.69,
+      "AP50": 49.23,
+      "AP75": 24.59,
+      "AP_s": 3.68,
+      "AP_m": 15.46,
+      "AP_l": 31.16,
+      "AR100": 42.97,
+      "per_class_AP": {
+        "helmet": 40.43,
+        "no-helmet": 0.36,
+        "no-vest": 0.45,
+        "person": 47.37,
+        "vest": 39.83
+      },
+      "per_class_AP50": {
+        "helmet": 83.59,
+        "no-helmet": 1.11,
+        "no-vest": 1.55,
+        "person": 81.87,
+        "vest": 78.05
+      },
+      "ms_per_img": 149.0,
+      "fps": 6.71,
+      "num_images": 209,
+      "num_dets": 8224,
+      "violation_precision": 4.76,
+      "violation_recall": 0.54,
+      "violation_f1": 0.97,
+      "tp": 1,
+      "fp": 20,
+      "fn": 184
+    },
+    "fog_blur": {
+      "AP": 25.25,
+      "AP50": 48.89,
+      "AP75": 22.59,
+      "AP_s": 3.4,
+      "AP_m": 14.41,
+      "AP_l": 30.17,
+      "AR100": 43.1,
+      "per_class_AP": {
+        "helmet": 43.27,
+        "no-helmet": 0.36,
+        "no-vest": 0.53,
+        "person": 49.03,
+        "vest": 33.07
+      },
+      "per_class_AP50": {
+        "helmet": 88.54,
+        "no-helmet": 1.2,
+        "no-vest": 1.46,
+        "person": 84.94,
+        "vest": 68.29
+      },
+      "ms_per_img": 74.17,
+      "fps": 13.48,
+      "num_images": 209,
+      "num_dets": 6823,
+      "violation_precision": 0.0,
+      "violation_recall": 0.0,
+      "violation_f1": 0.0,
+      "tp": 0,
+      "fp": 9,
+      "fn": 185
+    },
+    "occlusion_noise": {
+      "AP": 20.57,
+      "AP50": 40.99,
+      "AP75": 17.11,
+      "AP_s": 3.08,
+      "AP_m": 9.91,
+      "AP_l": 24.58,
+      "AR100": 34.59,
+      "per_class_AP": {
+        "helmet": 31.1,
+        "no-helmet": 0.12,
+        "no-vest": 0.28,
+        "person": 44.35,
+        "vest": 27.02
+      },
+      "per_class_AP50": {
+        "helmet": 65.13,
+        "no-helmet": 0.48,
+        "no-vest": 1.04,
+        "person": 78.19,
+        "vest": 60.11
+      },
+      "ms_per_img": 98.5,
+      "fps": 10.15,
+      "num_images": 209,
+      "num_dets": 6075,
+      "violation_precision": 0.0,
+      "violation_recall": 0.0,
+      "violation_f1": 0.0,
+      "tp": 0,
+      "fp": 5,
+      "fn": 185
+    }
+  },
+  "m2_safeppe_fast": {
+    "clean": {
+      "AP": 40.1,
+      "AP50": 79.26,
+      "AP75": 34.95,
+      "AP_s": 12.18,
+      "AP_m": 30.11,
+      "AP_l": 44.71,
+      "AR100": 55.98,
+      "per_class_AP": {
+        "helmet": 49.09,
+        "no-helmet": 17.98,
+        "no-vest": 30.32,
+        "person": 56.02,
+        "vest": 47.07
+      },
+      "per_class_AP50": {
+        "helmet": 93.52,
+        "no-helmet": 51.09,
+        "no-vest": 74.55,
+        "person": 89.19,
+        "vest": 87.95
+      },
+      "ms_per_img": 95.8,
+      "fps": 10.44,
+      "num_images": 209,
+      "num_dets": 8228,
+      "violation_precision": 75.16,
+      "violation_recall": 62.16,
+      "violation_f1": 68.05,
+      "tp": 115,
+      "fp": 38,
+      "fn": 70
+    },
+    "small_site": {
+      "AP": 38.47,
+      "AP50": 80.02,
+      "AP75": 31.34,
+      "AP_s": 13.1,
+      "AP_m": 32.13,
+      "AP_l": 43.34,
+      "AR100": 53.99,
+      "per_class_AP": {
+        "helmet": 45.2,
+        "no-helmet": 18.59,
+        "no-vest": 29.41,
+        "person": 53.11,
+        "vest": 46.03
+      },
+      "per_class_AP50": {
+        "helmet": 92.92,
+        "no-helmet": 52.44,
+        "no-vest": 74.85,
+        "person": 89.33,
+        "vest": 90.56
+      },
+      "ms_per_img": 92.98,
+      "fps": 10.75,
+      "num_images": 100,
+      "num_dets": 5800,
+      "violation_precision": 79.25,
+      "violation_recall": 59.15,
+      "violation_f1": 67.74,
+      "tp": 84,
+      "fp": 22,
+      "fn": 58
+    },
+    "low_light": {
+      "AP": 37.71,
+      "AP50": 75.66,
+      "AP75": 32.59,
+      "AP_s": 8.49,
+      "AP_m": 27.13,
+      "AP_l": 42.13,
+      "AR100": 54.59,
+      "per_class_AP": {
+        "helmet": 46.46,
+        "no-helmet": 14.8,
+        "no-vest": 25.14,
+        "person": 56.27,
+        "vest": 45.88
+      },
+      "per_class_AP50": {
+        "helmet": 92.44,
+        "no-helmet": 47.29,
+        "no-vest": 62.89,
+        "person": 89.89,
+        "vest": 85.77
+      },
+      "ms_per_img": 185.52,
+      "fps": 5.39,
+      "num_images": 209,
+      "num_dets": 10920,
+      "violation_precision": 70.63,
+      "violation_recall": 54.59,
+      "violation_f1": 61.59,
+      "tp": 101,
+      "fp": 42,
+      "fn": 84
+    },
+    "fog_blur": {
+      "AP": 38.5,
+      "AP50": 76.69,
+      "AP75": 32.24,
+      "AP_s": 11.96,
+      "AP_m": 28.42,
+      "AP_l": 44.39,
+      "AR100": 56.32,
+      "per_class_AP": {
+        "helmet": 47.49,
+        "no-helmet": 16.69,
+        "no-vest": 27.82,
+        "person": 55.61,
+        "vest": 44.89
+      },
+      "per_class_AP50": {
+        "helmet": 91.64,
+        "no-helmet": 50.24,
+        "no-vest": 65.45,
+        "person": 89.92,
+        "vest": 86.22
+      },
+      "ms_per_img": 179.03,
+      "fps": 5.59,
+      "num_images": 209,
+      "num_dets": 10233,
+      "violation_precision": 76.38,
+      "violation_recall": 52.43,
+      "violation_f1": 62.18,
+      "tp": 97,
+      "fp": 30,
+      "fn": 88
+    },
+    "occlusion_noise": {
+      "AP": 31.9,
+      "AP50": 68.14,
+      "AP75": 25.03,
+      "AP_s": 6.78,
+      "AP_m": 22.04,
+      "AP_l": 36.32,
+      "AR100": 50.85,
+      "per_class_AP": {
+        "helmet": 37.49,
+        "no-helmet": 10.33,
+        "no-vest": 23.47,
+        "person": 51.24,
+        "vest": 36.96
+      },
+      "per_class_AP50": {
+        "helmet": 77.63,
+        "no-helmet": 36.53,
+        "no-vest": 62.35,
+        "person": 88.01,
+        "vest": 76.19
+      },
+      "ms_per_img": 123.7,
+      "fps": 8.08,
+      "num_images": 209,
+      "num_dets": 19631,
+      "violation_precision": 75.0,
+      "violation_recall": 48.65,
+      "violation_f1": 59.02,
+      "tp": 90,
+      "fp": 30,
+      "fn": 95
+    }
+  },
+  "m3_safeppe_full": {
+    "clean": {
+      "AP": 39.84,
+      "AP50": 79.08,
+      "AP75": 34.52,
+      "AP_s": 12.01,
+      "AP_m": 30.54,
+      "AP_l": 44.01,
+      "AR100": 55.97,
+      "per_class_AP": {
+        "helmet": 49.25,
+        "no-helmet": 17.81,
+        "no-vest": 29.63,
+        "person": 56.08,
+        "vest": 46.44
+      },
+      "per_class_AP50": {
+        "helmet": 94.0,
+        "no-helmet": 51.99,
+        "no-vest": 72.93,
+        "person": 89.16,
+        "vest": 87.3
+      },
+      "ms_per_img": 357.89,
+      "fps": 2.79,
+      "num_images": 209,
+      "num_dets": 8536,
+      "violation_precision": 70.88,
+      "violation_recall": 69.73,
+      "violation_f1": 70.3,
+      "tp": 129,
+      "fp": 53,
+      "fn": 56
+    },
+    "small_site": {
+      "AP": 38.24,
+      "AP50": 79.79,
+      "AP75": 31.21,
+      "AP_s": 12.77,
+      "AP_m": 32.28,
+      "AP_l": 42.53,
+      "AR100": 54.07,
+      "per_class_AP": {
+        "helmet": 45.69,
+        "no-helmet": 18.41,
+        "no-vest": 28.57,
+        "person": 53.37,
+        "vest": 45.18
+      },
+      "per_class_AP50": {
+        "helmet": 93.68,
+        "no-helmet": 53.45,
+        "no-vest": 72.83,
+        "person": 89.8,
+        "vest": 89.2
+      },
+      "ms_per_img": 358.89,
+      "fps": 2.79,
+      "num_images": 100,
+      "num_dets": 5996,
+      "violation_precision": 72.52,
+      "violation_recall": 66.9,
+      "violation_f1": 69.6,
+      "tp": 95,
+      "fp": 36,
+      "fn": 47
+    },
+    "low_light": {
+      "AP": 37.71,
+      "AP50": 75.91,
+      "AP75": 31.84,
+      "AP_s": 12.05,
+      "AP_m": 28.23,
+      "AP_l": 40.98,
+      "AR100": 54.7,
+      "per_class_AP": {
+        "helmet": 46.18,
+        "no-helmet": 15.4,
+        "no-vest": 25.41,
+        "person": 56.33,
+        "vest": 45.23
+      },
+      "per_class_AP50": {
+        "helmet": 92.91,
+        "no-helmet": 47.53,
+        "no-vest": 63.47,
+        "person": 90.26,
+        "vest": 85.41
+      },
+      "ms_per_img": 459.43,
+      "fps": 2.18,
+      "num_images": 209,
+      "num_dets": 11387,
+      "violation_precision": 69.7,
+      "violation_recall": 62.16,
+      "violation_f1": 65.71,
+      "tp": 115,
+      "fp": 50,
+      "fn": 70
+    },
+    "fog_blur": {
+      "AP": 38.35,
+      "AP50": 76.58,
+      "AP75": 32.15,
+      "AP_s": 11.45,
+      "AP_m": 29.56,
+      "AP_l": 43.35,
+      "AR100": 56.93,
+      "per_class_AP": {
+        "helmet": 48.4,
+        "no-helmet": 15.81,
+        "no-vest": 26.93,
+        "person": 55.67,
+        "vest": 44.93
+      },
+      "per_class_AP50": {
+        "helmet": 92.42,
+        "no-helmet": 48.51,
+        "no-vest": 65.42,
+        "person": 90.51,
+        "vest": 86.02
+      },
+      "ms_per_img": 459.26,
+      "fps": 2.18,
+      "num_images": 209,
+      "num_dets": 10488,
+      "violation_precision": 72.3,
+      "violation_recall": 57.84,
+      "violation_f1": 64.26,
+      "tp": 107,
+      "fp": 41,
+      "fn": 78
+    },
+    "occlusion_noise": {
+      "AP": 31.32,
+      "AP50": 67.2,
+      "AP75": 24.42,
+      "AP_s": 7.99,
+      "AP_m": 21.46,
+      "AP_l": 36.05,
+      "AR100": 50.95,
+      "per_class_AP": {
+        "helmet": 37.25,
+        "no-helmet": 10.25,
+        "no-vest": 22.79,
+        "person": 50.54,
+        "vest": 35.78
+      },
+      "per_class_AP50": {
+        "helmet": 77.44,
+        "no-helmet": 33.98,
+        "no-vest": 62.92,
+        "person": 87.32,
+        "vest": 74.33
+      },
+      "ms_per_img": 409.66,
+      "fps": 2.44,
+      "num_images": 209,
+      "num_dets": 20081,
+      "violation_precision": 72.39,
+      "violation_recall": 52.43,
+      "violation_f1": 60.82,
+      "tp": 97,
+      "fp": 37,
+      "fn": 88
+    }
+  },
+  "zero_shot_machinery": {
+    "baseline_en": {
+      "AP": 45.37,
+      "AP50": 52.14,
+      "AP75": 47.14,
+      "AP_s": -100.0,
+      "AP_m": 80.1,
+      "AP_l": 46.12,
+      "AR100": 85.44,
+      "per_class_AP": {
+        "excavator": 15.21,
+        "dump truck": 65.52,
+        "truck": 0.0,
+        "wheel loader": 55.37
+      },
+      "per_class_AP50": {
+        "excavator": 17.15,
+        "dump truck": 78.34,
+        "truck": 0.0,
+        "wheel loader": 60.95
+      },
+      "ms_per_img": 73.35,
+      "fps": 13.63,
+      "num_images": 27,
+      "num_dets": 643
+    },
+    "safeppe_ovd": {
+      "AP": 45.03,
+      "AP50": 51.3,
+      "AP75": 46.56,
+      "AP_s": -100.0,
+      "AP_m": 80.1,
+      "AP_l": 45.79,
+      "AR100": 84.44,
+      "per_class_AP": {
+        "excavator": 24.08,
+        "dump truck": 57.2,
+        "truck": 0.0,
+        "wheel loader": 53.81
+      },
+      "per_class_AP50": {
+        "excavator": 25.88,
+        "dump truck": 68.41,
+        "truck": 0.0,
+        "wheel loader": 59.62
+      },
+      "ms_per_img": 136.79,
+      "fps": 7.31,
+      "num_images": 27,
+      "num_dets": 352
+    }
+  }
+}
