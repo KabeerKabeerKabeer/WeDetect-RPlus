@@ -1,0 +1,27 @@
+{
+  "clean_en": {
+    "image_id": 326082,
+    "file_name": "000000326082.jpg",
+    "output_png": "figures/qual_clean_en.png"
+  },
+  "small_crowd_en": {
+    "image_id": 332318,
+    "file_name": "000000332318.jpg",
+    "output_png": "figures/qual_small_crowd_en.png"
+  },
+  "low_light_en": {
+    "image_id": 445658,
+    "file_name": "000000445658.jpg",
+    "output_png": "figures/qual_low_light_en.png"
+  },
+  "fog_blur_en": {
+    "image_id": 331817,
+    "file_name": "000000331817.jpg",
+    "output_png": "figures/qual_fog_blur_en.png"
+  },
+  "occlusion_noise_en": {
+    "image_id": 326082,
+    "file_name": "000000326082.jpg",
+    "output_png": "figures/qual_occlusion_noise_en.png"
+  }
+}

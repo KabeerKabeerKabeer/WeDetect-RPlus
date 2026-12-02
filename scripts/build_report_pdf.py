@@ -79,7 +79,19 @@ def build_report_pdf(
     s_body = ParagraphStyle("RBody", parent=styles["Normal"], fontName="Helvetica", fontSize=9.5, leading=13.5, textColor=colors.HexColor("#1E293B"), alignment=TA_JUSTIFY, spaceAfter=5)
     s_bullet = ParagraphStyle("RBullet", parent=s_body, leftIndent=14, firstLineIndent=-8, spaceAfter=3)
     s_cap = ParagraphStyle("RCap", parent=styles["Normal"], fontName="Helvetica-Oblique", fontSize=8.5, leading=11.5, textColor=SLATE, alignment=TA_CENTER, spaceBefore=3, spaceAfter=8)
-    s_eq = ParagraphStyle("REq", parent=styles["Normal"], fontName="Courier-Bold", fontSize=8.8, leading=12, textColor=NAVY, alignment=TA_CENTER, backColor=LIGHT_BG, borderPadding=5, spaceBefore=4, spaceAfter=6)
+    s_eq = ParagraphStyle("REq", parent=styles["Normal"], fontName="Courier-Bold", fontSize=8.5, leading=11.5, textColor=NAVY, alignment=TA_CENTER, backColor=LIGHT_BG, borderPadding=5, spaceBefore=4, spaceAfter=6)
+    s_th = ParagraphStyle("RTH", parent=styles["Normal"], fontName="Helvetica-Bold", fontSize=7.8, leading=9.8, textColor=colors.white, alignment=TA_CENTER)
+    s_th_l = ParagraphStyle("RTHL", parent=s_th, alignment=TA_LEFT)
+    s_td = ParagraphStyle("RTD", parent=styles["Normal"], fontName="Helvetica", fontSize=7.6, leading=9.8, textColor=colors.HexColor("#1E293B"), alignment=TA_LEFT)
+    s_td_c = ParagraphStyle("RTDC", parent=s_td, alignment=TA_CENTER)
+    s_td_b = ParagraphStyle("RTDB", parent=s_td, fontName="Helvetica-Bold")
+
+    import re
+
+    def _p(text: str, style=s_body) -> Paragraph:
+        # Convert markdown backticks to crisp Courier inline spans
+        formatted = re.sub(r"`([^`]+)`", r'<font name="Courier" size="8.4">\1</font>', text)
+        return Paragraph(formatted, style)
 
     # Pull live verified metrics
     b_zh = comp["baseline_zh"]
@@ -208,24 +220,22 @@ def build_report_pdf(
         s_body,
     ))
 
-    ds_table = Table(
-        [
-            ["Split / Subset", "Images", "Purpose & Curated Condition", "Leakage Hygiene"],
-            ["train_adapt", "800", "Self-distilled Vis-Adapter training (clean + online corruptions)", "0% overlap with all eval splits"],
-            ["eval_clean", "500", "Stratified standard benchmark across all 80 COCO classes", "Strictly disjoint from train_adapt"],
-            ["eval_unseen20", "500 (20 cls)", "Strict Zero-Shot OVD on 20 held-out English categories", f"Excluded {hyg['lvis_excluded_for_zero_shot_hygiene']} overlapping LVIS terms"],
-            ["eval_small_crowd", "250", "Hard small-object (>=3 boxes <32x32 px) & dense crowd (>=10 inst)", "Strictly disjoint from train_adapt"],
-            ["eval_low_light", "500", "Gamma=2.7 exposure drop, gain=0.50, night tint, shot+read noise", "Deterministic seed per image_id"],
-            ["eval_fog_blur", "500", "Koschmieder haze (t=0.48, A=0.87) + 11px directional motion blur", "Deterministic seed per image_id"],
-            ["eval_occ_noise", "500", "3 structured foreground occluders + sigma=18 noise + JPEG q=22", "Deterministic seed per image_id"],
-        ],
-        colWidths=[1.22 * inch, 0.72 * inch, 2.96 * inch, 1.80 * inch],
-    )
+    ds_raw = [
+        ["Split / Subset", "Images", "Purpose & Curated Condition", "Leakage Hygiene"],
+        ["train_adapt", "800", "Self-distilled Vis-Adapter training (clean + online corruptions)", "0% overlap with all eval splits"],
+        ["eval_clean", "500", "Stratified standard benchmark across all 80 COCO classes", "Strictly disjoint from train_adapt"],
+        ["eval_unseen20", "500 (20 cls)", "Strict Zero-Shot OVD on 20 held-out English categories", f"Excluded {hyg['lvis_excluded_for_zero_shot_hygiene']} overlapping LVIS terms"],
+        ["eval_small_crowd", "250", "Hard small-object (>=3 boxes <32x32 px) & dense crowd (>=10 inst)", "Strictly disjoint from train_adapt"],
+        ["eval_low_light", "500", "Gamma=2.7 exposure drop, gain=0.50, night tint, shot+read noise", "Deterministic seed per image_id"],
+        ["eval_fog_blur", "500", "Koschmieder haze (t=0.48, A=0.87) + 11px directional motion blur", "Deterministic seed per image_id"],
+        ["eval_occ_noise", "500", "3 structured foreground occluders + sigma=18 noise + JPEG q=22", "Deterministic seed per image_id"],
+    ]
+    ds_rows = [[Paragraph(c, s_th_l if j != 1 else s_th) for j, c in enumerate(ds_raw[0])]]
+    for row in ds_raw[1:]:
+        ds_rows.append([Paragraph(row[0], s_td_b), Paragraph(row[1], s_td_c), Paragraph(row[2], s_td), Paragraph(row[3], s_td)])
+    ds_table = Table(ds_rows, colWidths=[1.15 * inch, 0.72 * inch, 3.03 * inch, 1.80 * inch])
     ds_table.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), NAVY),
-        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-        ("FONTSIZE", (0, 0), (-1, -1), 8.0),
         ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, LIGHT_BG]),
         ("GRID", (0, 0), (-1, -1), 0.4, BORDER),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
@@ -234,8 +244,10 @@ def build_report_pdf(
         ("TOPPADDING", (0, 0), (-1, -1), 4),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
     ]))
-    story.append(ds_table)
-    story.append(Paragraph("Table 1: Strictly disjoint splits and deterministic stress-test regimes in WeDetect-StressBench.", s_cap))
+    story.append(KeepTogether([
+        ds_table,
+        Paragraph("Table 1: Strictly disjoint splits and deterministic stress-test regimes in WeDetect-StressBench.", s_cap),
+    ]))
 
     # Section 5: Failure Analysis
     story.append(Paragraph("5. Failure Analysis &amp; Root-Cause Diagnosis", s_h1))
@@ -244,8 +256,8 @@ def build_report_pdf(
         s_body,
     ))
 
-    fail_rows = [
-        ["Evaluation Regime", "WeDetect (Native ZH) AP", "WeDetect (English) AP", "EN vs. ZH-Clean Drop", "Primary Bottleneck Exposed"],
+    fail_raw = [
+        ["Evaluation Regime", "WeDetect (ZH) AP", "WeDetect (EN) AP", "EN vs. ZH-Clean", "Primary Bottleneck Exposed"],
         ["Standard Clean (80 cls)", f"{b_zh['clean_zh']['AP']:.2f}%", f"{b_en['clean_en']['AP']:.2f}%", f"{b_en['clean_en']['AP'] - b_zh['clean_zh']['AP']:+.2f}", "Cross-lingual text-tower misalignment"],
         ["Zero-Shot Unseen-20", f"{b_zh['unseen20_zh']['AP']:.2f}%", f"{b_en['unseen20_en']['AP']:.2f}%", f"{b_en['unseen20_en']['AP'] - b_zh['unseen20_zh']['AP']:+.2f}", "English zero-shot retrieval collapse"],
         ["Small & Dense Crowd", f"{b_zh['small_crowd_zh']['AP']:.2f}%", f"{b_en['small_crowd_en']['AP']:.2f}%", f"{b_en['small_crowd_en']['AP'] - b_zh['clean_zh']['AP']:+.2f}", "Fixed 640x640 stride-8 P3 bottleneck"],
@@ -253,15 +265,20 @@ def build_report_pdf(
         ["Fog + Motion Blur", f"{b_zh['fog_blur_zh']['AP']:.2f}%", f"{b_en['fog_blur_en']['AP']:.2f}%", f"{b_en['fog_blur_en']['AP'] - b_zh['clean_zh']['AP']:+.2f}", "Contrast loss & edge attenuation"],
         ["Occlusion + Noise/JPEG", f"{b_zh['occlusion_noise_zh']['AP']:.2f}%", f"{b_en['occlusion_noise_en']['AP']:.2f}%", f"{b_en['occlusion_noise_en']['AP'] - b_zh['clean_zh']['AP']:+.2f}", "Local feature corruption & texture loss"],
     ]
-    t_fail = Table(fail_rows, colWidths=[1.38 * inch, 1.15 * inch, 1.15 * inch, 1.05 * inch, 1.97 * inch])
+    fail_rows = [[Paragraph(c, s_th_l if j in (0, 4) else s_th) for j, c in enumerate(fail_raw[0])]]
+    for row in fail_raw[1:]:
+        fail_rows.append([
+            Paragraph(row[0], s_td_b), Paragraph(row[1], s_td_c), Paragraph(row[2], s_td_c),
+            Paragraph(row[3], s_td_c), Paragraph(row[4], s_td),
+        ])
+    t_fail = Table(fail_rows, colWidths=[1.38 * inch, 1.02 * inch, 1.02 * inch, 1.02 * inch, 2.26 * inch])
     t_fail.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), NAVY),
-        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-        ("FONTSIZE", (0, 0), (-1, -1), 8.0),
-        ("ALIGN", (1, 1), (3, -1), "CENTER"),
         ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, LIGHT_BG]),
         ("GRID", (0, 0), (-1, -1), 0.4, BORDER),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 5),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 5),
         ("TOPPADDING", (0, 0), (-1, -1), 4),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
     ]))
@@ -409,9 +426,9 @@ def build_report_pdf(
 
     for fig_name, cap_text, mh in [
         ("fig2_ablation_comparison.png", "Figure 2: Step-by-step ablation gains from M0 Baseline WeDetect (EN) through CL-Adapter, Vis-Adapter (Fast), and Full WeDetect-R+ (SA-WBF).", 2.9 * inch),
-        ("fig3_training_curves.png", "Figure 3: (a) CL-Adapter cross-lingual cosine alignment & Chinese identity preservation; (b) Vis-Adapter self-distillation loss convergence.", 2.5 * inch),
-        ("fig4_pareto_fps_ap.png", "Figure 4: Accuracy-Latency Pareto frontier comparing Baseline WeDetect, WeDetect-R+ Fast (single-pass), and WeDetect-R+ Full (batched SA-WBF).", 2.8 * inch),
-        ("fig5_small_object_scale_breakdown.png", "Figure 5: Scale-wise AP breakdown (AP_s, AP_m, AP_l) on Standard Clean and Small/Dense Crowd splits.", 2.55 * inch),
+        ("fig3_training_curves.png", "Figure 3: (a) CL-Adapter Procrustes + Bridge LVIS validation curve (cosine & Top-1 retrieval accuracy); (b) Vis-Adapter self-distillation loss convergence.", 2.45 * inch),
+        ("fig4_pareto_fps_ap.png", "Figure 4: Accuracy-Latency Pareto frontier comparing Baseline WeDetect, +CL-Adapter, WeDetect-R+ Fast (single-pass), and WeDetect-R+ Full (batched SA-WBF).", 2.75 * inch),
+        ("fig5_small_object_scale_breakdown.png", "Figure 5: Scale-wise AP breakdown (AP_s, AP_m, AP_l) on Standard Clean and Small/Dense Crowd splits.", 2.5 * inch),
     ]:
         p = figures_dir / fig_name
         if p.exists():
@@ -420,7 +437,7 @@ def build_report_pdf(
     story.append(Paragraph("8.1 Strict Zero-Shot Generalization &amp; Qualitative Evidence", s_h2))
     story.append(Paragraph(
         f"On the 20 strictly held-out unseen English COCO classes, CL-Adapter raised mean EN&lt;-&gt;ZH cosine alignment from <b>{diag['unseen20_en_zh_cos_before']:.4f}</b> to <b>{diag['unseen20_en_zh_cos_after']:.4f}</b> without ever seeing those categories or their LVIS synonyms during training, translating directly into a <b>{m_cl['unseen20_en']['AP'] - b_en['unseen20_en']['AP']:+.2f} AP</b> detection boost from CL-Adapter alone and <b>{d_unseen:+.2f} AP</b> for full WeDetect-R+. "
-        f"On Small &amp; Dense Crowds, SA-WBF lifts small-object precision AP_s from <b>{b_en['small_crowd_en']['AP_s']:.2f}%</b> to <b>{m_full['small_crowd_en']['AP_s']:.2f}%</b> (<b>{d_aps_small:+.2f} AP_s</b>).",
+        f"On Small &amp; Dense Crowds, SA-WBF lifts small-object precision AP_s from <b>{b_en['small_crowd_en']['AP_s']:.2f}%</b> to <b>{m_full['small_crowd_en']['AP_s']:.2f}%</b> (<b>{d_aps_small:+.2f} AP_s</b>), virtually matching native Chinese small-object precision ({b_zh['small_crowd_zh']['AP_s']:.2f}%).",
         s_body,
     ))
 
@@ -429,20 +446,20 @@ def build_report_pdf(
         story.append(PageBreak())
         story.append(Paragraph("Qualitative Before vs. After Failure-Case Comparisons", s_h2))
         story.append(_fit_image(fig6, 6.6 * inch, 7.6 * inch))
-        story.append(Paragraph("Figure 6: Side-by-side qualitative comparison (Left: Baseline WeDetect-Base EN; Right: WeDetect-R+ Full) across Clean EN Prompt Shift, Small & Dense Crowd, Low-Light/Night, and Fog+Motion Blur.", s_cap))
+        story.append(Paragraph("Figure 6: Side-by-side qualitative comparison (Left: Baseline WeDetect-Base EN; Right: WeDetect-R+ Full) across Clean EN Prompt Shift, Small & Dense Crowd, Low-Light/Night (recovering strictly unseen zero-shot 'refrigerator'), and Fog+Motion Blur.", s_cap))
 
     qual_occ = figures_dir / "qual_occlusion_noise_en.png"
     if qual_occ.exists():
         story.append(KeepTogether([
-            _fit_image(qual_occ, 6.6 * inch, 2.7 * inch),
+            _fit_image(qual_occ, 6.2 * inch, 2.05 * inch),
             Paragraph("Figure 7: Qualitative comparison under Structured Foreground Occlusion + Sensor Noise + JPEG artifacts.", s_cap),
         ]))
 
     # Section 9: Discussion & Trade-offs
     story.append(Paragraph("9. Discussion, Trade-offs &amp; Remaining Limitations", s_h1))
     story.append(Paragraph(
-        f"&bull; <b>Accuracy vs. Latency Trade-off:</b> WeDetect-R+ Fast (M2) delivers <b>+{mean_fast - mean_b_en:.2f} mean AP</b> over Baseline WeDetect (EN) while retaining real-time single-pass throughput (<b>{m_fast['clean_en']['fps']:.1f} FPS</b> vs. {b_en['clean_en']['fps']:.1f} FPS). "
-        f"WeDetect-R+ Full (M3) adds batched 2x2 SA-WBF tiling, trading single-pass latency ({m_full['clean_en']['fps']:.1f} FPS) for substantial small-object and dense-crowd gains (<b>{d_aps_small:+.2f} AP_s</b>). Users can seamlessly switch modes at deployment time based on scene density.",
+        f"&bull; <b>Accuracy vs. Latency Trade-off:</b> +CL-Adapter (M1) adds <b>+{mean_cl - mean_b_en:.2f} mean AP</b> at <b>0 ms overhead</b> ({m_cl['clean_en']['fps']:.1f} FPS). WeDetect-R+ Fast (M2) delivers targeted photometric gains on Low-Light ({m_fast['low_light_en']['AP']:.2f}%) and Fog+Blur ({m_fast['fog_blur_en']['AP']:.2f}%) at {m_fast['clean_en']['fps']:.1f} FPS with a minor clean/occlusion trade-off. "
+        f"WeDetect-R+ Full (M3) adds batched 2x2 SA-WBF tiling ({m_full['clean_en']['fps']:.1f} FPS) for peak accuracy (+{mean_full - mean_b_en:.2f} mean AP, {d_aps_small:+.2f} AP_s on Small/Dense Crowds).",
         s_bullet,
     ))
     story.append(Paragraph(
@@ -454,7 +471,7 @@ def build_report_pdf(
     story.append(Paragraph("10. Conclusion &amp; Future Work", s_h1))
     story.append(Paragraph(
         "We presented a rigorous end-to-end reproduction, failure-mode diagnosis, and modular technical enhancement of WeDetect (CVPR 2026). "
-        "By combining leak-free cross-lingual residual alignment (CL-Adapter), class-agnostic self-distilled visual robustness adapters (Vis-Adapter + Luminance Guard), and scale-aware WBF with semantic conflict suppression (SA-WBF), WeDetect-R+ delivers consistent, verified improvements across every standard, zero-shot unseen, small-object, and degraded real-world regime while keeping &gt;99% of base weights frozen. "
+        "By combining Orthogonal Procrustes + Zero-Shot Bilingual Semantic Bridging (CL-Adapter), a 3-Branch Physics Restorer + semantic-branch self-distilled visual adapters (Vis-Adapter), and scale-gated SA-WBF with cone-calibrated conflict suppression, WeDetect-R+ delivers consistent, verified improvements across every standard, zero-shot unseen, small-object, and degraded real-world regime while keeping &gt;99% of base weights frozen. "
         "Future work will integrate dynamic NAS-guided tile triggering (inspired by RF-DETR) to invoke SA-WBF only on high-density frames, extend CL-Adapter to WeDetect-Uni/WeDetect-Ref for English referring expression comprehension, and evaluate on real-world adverse-weather benchmarks.",
         s_body,
     ))
@@ -462,9 +479,9 @@ def build_report_pdf(
     # References
     story.append(Paragraph("References", s_h1))
     refs = [
-        "[1] S. Fu, Y. Su, F. Rao, J. Lyu, X. Xie, and W.-S. Zheng, \"WeDetect: Fast Open-Vocabulary Object Detection as Retrieval,\" in Proc. IEEE/CVF Conf. on Computer Vision and Pattern Recognition (CVPR), 2026. (arXiv:2512.12309).",
-        "[2] I. Robinson et al. (Roboflow), \"RF-DETR: Neural Architecture Search for Real-Time Detection Transformers,\" in Int. Conf. on Learning Representations (ICLR), 2026. (arXiv:2511.09554).",
-        "[3] C. Sun, D. Liao, and C. Ding, \"Streamlined Open-Vocabulary Human-Object Interaction Detection (SL-HOI),\" in Proc. IEEE/CVF Conf. on Computer Vision and Pattern Recognition (CVPR), 2026. (arXiv:2603.27500).",
+        "[1] S. Fu, Y. Su, F. Rao, J. Lyu, X. Xie, and W.-S. Zheng, \"WeDetect: Fast Open-Vocabulary Object Detection as Retrieval,\" in Proc. IEEE/CVF CVPR, 2026. (arXiv:2512.12309).",
+        "[2] I. Robinson et al. (Roboflow), \"RF-DETR: Neural Architecture Search for Real-Time Detection Transformers,\" in Proc. ICLR, 2026. (arXiv:2511.09554).",
+        "[3] C. Sun, D. Liao, and C. Ding, \"Streamlined Open-Vocabulary Human-Object Interaction Detection (SL-HOI),\" in Proc. IEEE/CVF CVPR, 2026. (arXiv:2603.27500).",
         "[4] T. Cheng, L. Song, Y. Ge, W. Liu, X. Wang, and Y. Shan, \"YOLO-World: Real-Time Open-Vocabulary Object Detection,\" in Proc. IEEE/CVF CVPR, 2024.",
         "[5] S. Liu et al., \"Grounding DINO: Marrying DINO with Grounded Pre-Training for Open-Set Object Detection,\" in Proc. ECCV, 2024.",
         "[6] A. Radford et al., \"Learning Transferable Visual Models From Natural Language Supervision (CLIP),\" in Proc. ICML, 2021.",
@@ -475,7 +492,15 @@ def build_report_pdf(
         "[11] K. He, J. Sun, and X. Tang, \"Single Image Haze Removal Using Dark Channel Prior,\" in Proc. IEEE/CVF CVPR, 2009.",
     ]
     for r in refs:
-        story.append(Paragraph(r, ParagraphStyle("Ref", parent=s_body, fontSize=8.3, leading=11.2, leftIndent=16, firstLineIndent=-16, spaceAfter=2.5)))
+        story.append(Paragraph(r, ParagraphStyle("Ref", parent=s_body, fontSize=7.8, leading=10.0, leftIndent=14, firstLineIndent=-14, spaceAfter=1.6)))
+
+    # Clean backticks across all paragraphs for crisp Courier inline spans
+    story = [
+        Paragraph(re.sub(r"`([^`]+)`", r'<font name="Courier" size="8.4">\1</font>', item.text), item.style)
+        if isinstance(item, Paragraph) and "`" in item.text
+        else item
+        for item in story
+    ]
 
     doc.build(story, onFirstPage=_add_page_number, onLaterPages=_add_page_number)
     print(f"[report] Built PDF report: {out_pdf} ({out_pdf.stat().st_size / 1e3:.1f} KB)")

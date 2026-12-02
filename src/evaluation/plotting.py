@@ -179,13 +179,13 @@ def _plot_pareto_frontier(comp: Dict, out_path: Path) -> None:
     regimes = [k for k, _ in REGIME_ORDER]
 
     points = [
-        ("Baseline WeDetect (EN)", "baseline_en", "#D9534F", "o"),
-        ("+ CL-Adapter", "ablation_cl", "#F0AD4E", "s"),
-        ("WeDetect-R+ Fast (Single-Pass)", "wedetect_rplus_fast", "#337AB7", "D"),
-        ("WeDetect-R+ Full (SA-WBF)", "wedetect_rplus_full", "#2A9D8F", "*"),
+        ("Baseline WeDetect (EN)", "baseline_en", "#D9534F", "o", (10, 4)),
+        ("+ CL-Adapter", "ablation_cl", "#F0AD4E", "s", (10, 8)),
+        ("WeDetect-R+ Fast (Single-Pass)", "wedetect_rplus_fast", "#337AB7", "D", (10, -22)),
+        ("WeDetect-R+ Full (SA-WBF)", "wedetect_rplus_full", "#2A9D8F", "*", (-92, -26)),
     ]
     xs, ys = [], []
-    for label, key, color, marker in points:
+    for label, key, color, marker, xyoff in points:
         mean_ap = float(np.mean([comp[key][r]["AP"] for r in regimes]))
         fps = float(comp[key]["clean_en"]["fps"])
         ms = float(comp[key]["clean_en"]["ms_per_img"])
@@ -193,10 +193,12 @@ def _plot_pareto_frontier(comp: Dict, out_path: Path) -> None:
         ys.append(mean_ap)
         size = 240 if marker == "*" else 130
         ax.scatter(ms, mean_ap, c=color, marker=marker, s=size, edgecolors="#1d242b", linewidths=0.8, zorder=5, label=f"{label} ({fps:.1f} FPS)")
-        ax.annotate(f"{mean_ap:.1f}% AP\n({ms:.1f} ms)", (ms, mean_ap), textcoords="offset points", xytext=(8, 4), fontsize=8.5, fontweight="bold")
+        ax.annotate(f"{mean_ap:.1f}% AP\n({ms:.1f} ms)", (ms, mean_ap), textcoords="offset points", xytext=xyoff, fontsize=8.5, fontweight="bold")
 
-    # Pareto curve connecting fast -> full
-    ax.plot(xs[2:], ys[2:], linestyle="--", color="#264653", alpha=0.65, linewidth=1.4)
+    # Pareto curve connecting +CL -> Full
+    ax.plot([xs[1], xs[3]], [ys[1], ys[3]], linestyle="--", color="#264653", alpha=0.65, linewidth=1.4)
+    ax.set_xlim(min(xs) - 18, max(xs) + 35)
+    ax.set_ylim(min(ys) - 0.35, max(ys) + 0.45)
     ax.set_xlabel("Inference Latency on T4 GPU (ms / image, lower is faster)")
     ax.set_ylabel("Mean Stress-Bench mAP across 6 Regimes (%)")
     ax.set_title("Accuracy-Latency Pareto Frontier (Inspired by RF-DETR)")
