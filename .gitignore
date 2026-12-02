@@ -9,6 +9,9 @@ venv/
 
 # Large raw datasets & pretrained base checkpoints (auto-downloaded via scripts/Colab)
 data/coco/
+data/ppe/
+!data/ppe/rf100_ppe/dataset_stats.json
+!data/ppe/machinery_zs/machinery_stats.json
 checkpoints/wedetect_tiny.pth
 checkpoints/wedetect_base.pth
 checkpoints/wedetect_large.pth
@@ -17,9 +20,10 @@ checkpoints/xlm-roberta-base/
 *.zip
 *.tar.gz
 
-# Keep our compact trained WeDetect-R+ adapters & results tracked!
+# Keep our compact trained adapters & results tracked!
 !checkpoints/cl_adapter.pth
 !checkpoints/vis_adapter.pth
+!checkpoints/ppe_adapter.pth
 !results/**
 !figures/**
 !report/**

@@ -1,0 +1,61 @@
+# WeDetect-SafePPE Master Configuration — Factory Safety Monitoring (PPE & Hazard Detection)
+project:
+  name: "WeDetect-SafePPE"
+  domain: "Factory Safety Monitoring — PPE Compliance & Industrial Hazard Detection"
+  course: "Computer Vision — Fall 2026 (FAST-NUCES, Department of AI & DS)"
+  group: "G-09"
+  seed: 42
+
+baseline:
+  hf_repo: "fushh7/WeDetect"
+  variant: "base"
+  checkpoint_name: "wedetect_base.pth"
+  language_model: "FacebookAI/xlm-roberta-base"
+  img_size: [640, 640]
+  score_thr: 0.001
+  nms_iou: 0.65
+
+dataset:
+  primary_hf_dataset: "Francesco/construction-safety-gsnvb"
+  machinery_hf_dataset: "keremberke/construction-safety-object-detection"
+  data_root: "data/ppe"
+  # 5 Core PPE Compliance Classes in RF100 Construction Safety
+  ppe_classes_en: ["helmet", "no-helmet", "no-vest", "person", "vest"]
+  ppe_prompts_en_rich: ["safety helmet", "person head without helmet", "worker without safety vest", "worker person", "high visibility safety vest"]
+  ppe_prompts_zh: ["安全帽", "没戴安全帽的头", "没穿反光背心的人", "人", "反光背心"]
+  # Zero-Shot Open-Vocabulary Heavy Machinery & Site Hazard Prompts (never fine-tuned!)
+  ovd_machinery_en: ["excavator", "dump truck", "truck", "wheel loader", "forklift", "crane"]
+  ovd_machinery_zh: ["挖掘机", "自卸卡车", "卡车", "装载机", "叉车", "起重机"]
+
+ppe_adapter:
+  epochs: 14
+  batch_size: 8
+  lr: 1.5e-3
+  weight_decay: 1.0e-4
+  bottleneck_ratio: 4
+  corrupt_aug_prob: 0.40
+  lambda_cls: 1.0
+  lambda_box: 7.5
+  lambda_ovd_distill: 0.40
+  tal_topk: 10
+  tal_alpha: 0.5
+  tal_beta: 6.0
+  luminance_guard_threshold: 55.0
+  save_path: "checkpoints/ppe_adapter.pth"
+
+sa_wbf:
+  tile_grid: [2, 2]
+  overlap_ratio: 0.22
+  wbf_iou_thr: 0.55
+  tile_weight: 0.88
+  max_tile_area_frac: 0.065
+  conflict_iou_thr: 0.85
+  conflict_sim_thr: 0.92
+  conflict_decay: 0.65
+
+safe_hoi:
+  worker_score_thr: 0.30
+  ppe_score_thr: 0.30
+  machinery_score_thr: 0.28
+  machinery_proximity_ratio: 1.25  # Normalized edge distance / worker height
+  default_exclusion_zone_norm: [[0.04, 0.62], [0.40, 0.62], [0.46, 0.96], [0.04, 0.96]]
