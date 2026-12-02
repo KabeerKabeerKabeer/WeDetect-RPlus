@@ -58,7 +58,11 @@ def prepare_rf100_ppe_dataset(data_root: Path, hf_repo: str = "Francesco/constru
 
     print(f"[PPE-Data] Loading {hf_repo} from HuggingFace Hub...")
     ds = load_dataset(hf_repo)
-    raw_names: List[str] = ds["train"].features["objects"].feature["category"].names
+    objs_feat = ds["train"].features["objects"]
+    cat_feat = objs_feat["category"] if isinstance(objs_feat, dict) else objs_feat.feature["category"]
+    if hasattr(cat_feat, "feature"):
+        cat_feat = cat_feat.feature
+    raw_names: List[str] = list(cat_feat.names)
     print(f"[PPE-Data] Raw dataset classes: {raw_names}")
 
     # Map raw class indices -> clean contiguous PPE IDs (0..4), skipping empty parent label
