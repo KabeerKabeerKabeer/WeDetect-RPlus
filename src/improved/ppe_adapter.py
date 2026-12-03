@@ -12,7 +12,7 @@ Key innovation:
     blindness for `no-helmet` and `no-vest`), and zero-initialized DFL regression residuals.
   - Regularized with Clean-Teacher OVD Embedding Distillation so arbitrary unseen open-vocabulary
     heavy machinery prompts (`excavator`, `dump truck`, `wheel loader`, `forklift`, `crane`)
-    concatenate seamlessly alongside adapted PPE prototypes in ONE unified forward pass!
+    concatenate alongside adapted PPE prototypes in a single forward pass.
 """
 
 from __future__ import annotations
@@ -36,7 +36,7 @@ from src.improved.vis_adapter import ChannelSpatialResAdapter, adaptive_luminanc
 
 
 # --------------------------------------------------------------------------- #
-#  Zero-Initialized Residual Modules (Identity at Epoch 0!)                   #
+#  Zero-Initialized Residual Modules (Identity at Epoch 0)                     #
 # --------------------------------------------------------------------------- #
 class ZeroInitEmbeddingAdapter(nn.Module):
     """Lightweight bottleneck 1x1 GroupNorm residual adapter on 768-D contrastive region embeddings."""
@@ -136,7 +136,7 @@ class WeDetectSafePPEModel(nn.Module):
             f_adapt = self.vis_adapters[i](raw_f)
             b, _, h, w = f_adapt.shape
 
-            # Semantic embedding branch (anchored to pretrained WeDetect space via distillation!)
+            # Semantic embedding branch (anchored to pretrained WeDetect space via distillation)
             base_ce = module.cls_contrasts[i].norm(module.cls_preds[i](f_adapt))
             ce = self.emb_adapters[i](base_ce)
 
@@ -568,7 +568,7 @@ def train_ppe_adapter(
 
     for epoch in range(1, epochs + 1):
         model.train()
-        model.base.eval()  # Keep frozen BN statistics strictly locked!
+        model.base.eval()  # Keep frozen BN statistics locked
         tot_l = tot_c = tot_b = tot_o = 0.0
         n_steps = 0
 
@@ -592,7 +592,7 @@ def train_ppe_adapter(
                     topk=tal_k, alpha=tal_a, beta=tal_b,
                 )
 
-                # OVD Manifold Preservation Distillation: keeps 768-D embeddings aligned for unseen machinery!
+                # OVD Manifold Distillation: anchors 768-D embeddings to pretrained space for unseen machinery
                 l_ovd = 0.0
                 for lvl in range(len(t_embeds)):
                     se = F.normalize(s_embeds[lvl].float(), dim=1, eps=1e-6)

@@ -144,7 +144,7 @@ def main() -> None:
         emb_mach_cl = encode_with_cl_adapter(text_encoder, cl_adapter, mach_classes)
         emb_mach_hud_cl = encode_with_cl_adapter(text_encoder, cl_adapter, ovd_mach_all)
 
-    # 3. Train Frozen-Backbone WeDetect-SafePPE Adapter (<1.2% params, OVD-preserving!)
+    # 3. Train Frozen-Backbone WeDetect-SafePPE Adapter (2.64% trainable params, with OVD distillation)
     ppe_save = Path(cfg["ppe_adapter"]["save_path"])
     safeppe, train_hist = train_ppe_adapter(
         base_detector=base_detector,
@@ -225,7 +225,7 @@ def main() -> None:
                 f"ViolF1={met.get('violation_f1',0):5.1f}% | {met['fps']:5.1f} FPS"
             )
 
-    # 5. Cross-Domain Zero-Shot Heavy Machinery Retention Evaluation (keremberke — NEVER seen in training!)
+    # 5. Cross-Domain Zero-Shot Heavy Machinery Evaluation (keremberke, held out from training)
     print("\n--- Evaluating Cross-Domain Zero-Shot Heavy Machinery Retention (keremberke) ---")
     mach_base_en, _ = evaluate_baseline_on_ppe(
         base_engine, emb_mach_en_raw, mach_ds["ann_file"], mach_ds["img_dir"], mach_classes,
@@ -281,7 +281,7 @@ def main() -> None:
         save_hud_comparison(monitor, eval_im, b_uni, s_uni, label, figures_dir / f"ppe_hud_{rkey}.png")
         print(f"  [HUD] Saved figures/ppe_hud_{rkey}.png (RF100 image_id={iid})")
 
-    # Special Cross-Domain Heavy Machinery + Worker Proximity Hazard HUD on keremberke!
+    # Qualitative Cross-Domain Heavy Machinery + Worker Proximity Hazard HUD on keremberke
     coco_mach = COCO(str(mach_ds["ann_file"]))
     best_mach_id = coco_mach.getImgIds()[0]
     best_mach_score = -1
@@ -327,7 +327,7 @@ def main() -> None:
                 zf.write(p, p.as_posix())
         for fig in sorted(figures_dir.glob("ppe_*.png")):
             zf.write(fig, fig.as_posix())
-    print(f"\n=== DONE! Packaged Factory Safety PPE outputs + PDF + PPTX into {bundle} ({bundle.stat().st_size / 1e6:.2f} MB) ===")
+    print(f"\n=== DONE. Packaged Factory Safety PPE outputs + PDF + PPTX into {bundle} ({bundle.stat().st_size / 1e6:.2f} MB) ===")
 
 
 if __name__ == "__main__":

@@ -53,7 +53,7 @@ def generate_all_ppe_figures(results_dir: Path, figures_dir: Path) -> None:
 def _plot_ppe_baseline_failures(comp: Dict, out_path: Path) -> None:
     fig, axes = plt.subplots(1, 2, figsize=(12.4, 4.6))
 
-    # Left: Per-Class Zero-Shot Baseline AP (exposing negation blindness on no-helmet / no-vest!)
+    # Left: Per-Class Zero-Shot Baseline AP (absence-class failure on no-helmet / no-vest)
     zh_cls = [comp["m0_baseline_zh"]["clean"]["per_class_AP"].get(c, 0.0) for c in PPE_CLASSES]
     en_cls = [comp["m0_baseline_en"]["clean"]["per_class_AP"].get(c, 0.0) for c in PPE_CLASSES]
     x = np.arange(len(PPE_CLASSES))

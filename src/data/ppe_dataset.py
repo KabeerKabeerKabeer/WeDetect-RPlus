@@ -7,7 +7,7 @@ Primary Dataset (RF100 Construction Safety — CC BY 4.0):
 Cross-Domain Zero-Shot Heavy Machinery Evaluation Dataset (CC BY 4.0):
   - `keremberke/construction-safety-object-detection` (valid.zip + test.zip, 91 images, NEVER seen in training)
   - Used strictly to verify Zero-Shot Open-Vocabulary Heavy Machinery retention (excavators,
-    dump truck, truck, wheel loader) alongside industrial PPE after domain adaptation!
+    dump truck, truck, wheel loader) alongside industrial PPE after domain adaptation.
 """
 
 from __future__ import annotations
@@ -125,7 +125,7 @@ def prepare_rf100_ppe_dataset(data_root: Path, hf_repo: str = "Francesco/constru
     train_coco, train_counts = _export_split(["train"], train_dir, ann_train)
     eval_coco, eval_counts = _export_split(["validation", "test"], eval_dir, ann_eval)
 
-    # Build hard Small/Distant PPE & Dense Site subset from eval (strictly disjoint from train!)
+    # Build hard Small/Distant PPE & Dense Site subset from eval (strictly disjoint from train)
     img_anns: Dict[int, List[dict]] = defaultdict(list)
     for a in eval_coco["annotations"]:
         img_anns[a["image_id"]].append(a)
@@ -195,7 +195,7 @@ def prepare_zero_shot_machinery_benchmark(
         return {"img_dir": img_dir, "ann_file": ann_path, "stats": stats_path}
 
     img_dir.mkdir(parents=True, exist_ok=True)
-    # Target heavy machinery classes (NEVER seen in RF100 PPE training!)
+    # Target heavy machinery classes (held out from RF100 PPE training)
     machinery_map = {
         "excavators": 0,
         "excavator": 0,

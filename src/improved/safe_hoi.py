@@ -249,7 +249,7 @@ class SafeHOIMonitor:
             cv2.fillPoly(overlay, [zone_poly], zone_color)
             rgb = cv2.addWeighted(overlay, 0.22, rgb, 0.78, 0)
             cv2.polylines(rgb, [zone_poly], isClosed=True, color=zone_color, thickness=2)
-            z_lbl = "EXCLUSION ZONE [INTRUSION!]" if analysis["zone_intrusions"] > 0 else "EXCLUSION ZONE"
+            z_lbl = "EXCLUSION ZONE [INTRUSION]" if analysis["zone_intrusions"] > 0 else "EXCLUSION ZONE"
             zx, zy = int(zone_poly[0][0]) + 4, max(16, int(zone_poly[0][1]) - 6)
             cv2.putText(rgb, z_lbl, (zx, zy), cv2.FONT_HERSHEY_SIMPLEX, 0.46, zone_color, 2, cv2.LINE_AA)
 

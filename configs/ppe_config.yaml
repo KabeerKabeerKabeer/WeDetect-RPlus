@@ -23,7 +23,7 @@ dataset:
   ppe_classes_en: ["helmet", "no-helmet", "no-vest", "person", "vest"]
   ppe_prompts_en_rich: ["safety helmet", "person head without helmet", "worker without safety vest", "worker person", "high visibility safety vest"]
   ppe_prompts_zh: ["安全帽", "没戴安全帽的头", "没穿反光背心的人", "人", "反光背心"]
-  # Zero-Shot Open-Vocabulary Heavy Machinery & Site Hazard Prompts (never fine-tuned!)
+  # Zero-Shot Open-Vocabulary Heavy Machinery & Site Hazard Prompts (held out from training)
   ovd_machinery_en: ["excavator", "dump truck", "truck", "wheel loader", "forklift", "crane"]
   ovd_machinery_zh: ["挖掘机", "自卸卡车", "卡车", "装载机", "叉车", "起重机"]
 
